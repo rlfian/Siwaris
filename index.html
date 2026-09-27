@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="assets/timbangan.png" />
+    <title>Si-Waris</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100;200;300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://use.fontawesome.com/releases/v6.4.2/css/all.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <div class="header-top">
+          <div class="datetime-display">
+            <div class="time-section">
+              <i class="fas fa-clock"></i>
+              <span id="current-time">00:00:00</span>
+              <span id="time-period" class="time-period">...</span>
+            </div>
+            <div class="date-section">
+              <div class="gregorian-date">
+                <i class="fas fa-calendar"></i>
+                <span id="gregorian-date">Loading...</span>
+              </div>
+              <div class="hijri-date">
+                <i class="fas fa-moon"></i>
+                <span id="hijri-date">Loading...</span>
+              </div>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button class="btn-theme" id="theme-toggle" title="Ubah Tema">
+              <i class="fas fa-moon"></i>
+            </button>
+          </div>
+        </div>
+        <div class="header-content">
+          <div class="logo">
+            <i class="fas fa-balance-scale"></i>
+            <h1>Si-Waris</h1>
+            <button class="mobile-menu-btn">
+              <i class="fas fa-bars"></i>
+            </button>
+          </div>
+          <nav>
+            <ul>
+              <li>
+                <a href="#" class="nav-link active" data-target="home"
+                  >Beranda</a
+                >
+              </li>
+              <li>
+                <a href="#" class="nav-link" data-target="about">Tentang</a>
+              </li>
+              <li>
+                <a href="#" class="nav-link" data-target="syariat">Syariat</a>
+              </li>
+              <li>
+                <a href="#" class="nav-link" data-target="calculator"
+                  >Perhitungan</a
+                >
+              </li>
+              <li>
+                <a href="#" class="nav-link" data-target="panduan">Panduan</a>
+              </li>
+              <li class="dropdown">
+                <a href="#" class="nav-link dropdown-toggle"
+                  >Lainnya <i class="fas fa-caret-down"></i
+                ></a>
+                <ul class="dropdown-menu">
+                  <li>
+                    <a href="#" class="nav-link" data-target="mudharabah"
+                      >Mudharabah</a
+                    >
+                  </li>
+                  <li>
+                    <a href="#" class="nav-link" data-target="musyarakah"
+                      >Musyarakah</a
+                    >
+                  </li>
+                  <li>
+                    <a href="#" class="nav-link" data-target="bagi-hasil"
+                      >Bagi Hasil Bank</a
+                    >
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section id="home" class="section active">
+        <div class="hero">
+          <h2>Si-Waris</h2>
+          <p><b>Si-Waris solusi pembagian waris untuk umat</b></p>
+          <a href="#" class="btn nav-link" data-target="calculator"
+            >Mulai Hitung Waris</a
+          >
+        </div>
+
+        <div class="features-grid">
+          <div class="feature-card">
+            <i class="fas fa-calculator"></i>
+            <h3>Kalkulator waris</h3>
+            <p>Perhitungan berdasarkan ketentuan syariat Islam yang valid</p>
+          </div>
+          <div class="feature-card">
+            <i class="fas fa-book-quran"></i>
+            <h3>Landasan Quran</h3>
+            <p>Berdasarkan ayat-ayat Al-Qur'an dan Hadis yang shahih</p>
+          </div>
+          <div class="feature-card">
+            <i class="fas fa-print"></i>
+            <h3>Laporan Excel</h3>
+            <p>
+              Cetak hasil perhitungan anda dalam format tabel Excel yang rapi
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3><i class="fas fa-info-circle"></i> Tentang Waris dalam Islam</h3>
+          <p>
+            Hukum waris dalam Islam adalah ketentuan yang mengatur pembagian
+            harta warisan dari orang yang meninggal kepada ahli warisnya sesuai
+            dengan syariat Islam. Pembagian ini didasarkan pada Al-Qur'an,
+            Hadis, dan Ijma' ulama.
+          </p>
+          <a
+            href="#"
+            class="btn nav-link"
+            data-target="about"
+            style="margin-top: 1rem"
+            >Pelajari Lebih Lanjut</a
+          >
+        </div>
+
+        <div class="card">
+          <h3><i class="fas fa-book"></i> Landasan Hukum Waris</h3>
+          <p>
+            Pembagian waris dalam Islam memiliki dasar hukum yang kuat dalam
+            Al-Qur'an, terutama dalam Surah An-Nisa. Ayat-ayat tersebut
+            menjelaskan dengan rinci bagian masing-masing ahli waris.
+          </p>
+          <a
+            href="#"
+            class="btn nav-link"
+            data-target="syariat"
+            style="margin-top: 1rem"
+            >Lihat Ayat-Ayat Waris</a
+          >
+        </div>
+
+        <div class="quick-stats">
+          <div class="stat-item">
+            <span class="stat-number" id="stat-calculations">0</span>
+            <span class="stat-label">Perhitungan Dilakukan</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-number" id="stat-users">1,650</span>
+            <span class="stat-label">Pengguna Terbantu</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-number" id="stat-accuracy">90%</span>
+            <span class="stat-label">Akurasi Perhitungan</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="about" class="section">
+        <h2>Tentang Waris dalam Islam</h2>
+
+        <div class="card">
+          <h3><i class="fas fa-question-circle"></i> Apa itu Waris?</h3>
+          <p>
+            Waris (Al-Mirats) dalam Islam adalah perpindahan hak kepemilikan
+            harta peninggalan dari orang yang meninggal (muwarrits) kepada ahli
+            warisnya (warits) sesuai dengan ketentuan syariat Islam.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>
+            <i class="fas fa-balance-scale"></i> Prinsip-Prinsip Waris Islam
+          </h3>
+          <p>
+            Pembagian waris dalam Islam didasarkan pada beberapa prinsip utama:
+          </p>
+          <ul class="styled-list">
+            <li>Hak waris timbul karena kematian</li>
+            <li>Ahli waris harus beragama Islam</li>
+            <li>Pembagian berdasarkan ketentuan Al-Qur'an dan Sunnah</li>
+            <li>Adil dan proporsional sesuai hubungan kekerabatan</li>
+            <li>Laki-laki dan perempuan memiliki hak waris</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3><i class="fas fa-users"></i> Kelompok Ahli Waris</h3>
+          <p>Ahli waris dalam Islam dibagi menjadi tiga kelompok utama:</p>
+          <ul class="styled-list">
+            <li>
+              <strong>Dzawil Furudh:</strong> Ahli waris yang mendapatkan bagian
+              tertentu (1/2, 1/4, 1/8, 2/3, 1/3, 1/6)
+            </li>
+            <li>
+              <strong>Ashabah:</strong> Ahli waris yang mendapatkan sisa harta
+              setelah pembagian dzawil furudh
+            </li>
+            <li>
+              <strong>Dzawil Arham:</strong> Kerabat jauh yang mendapatkan
+              warisan jika tidak ada dzawil furudh dan ashabah
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="syariat" class="section">
+        <h2>Landasan Syariat Waris Islam</h2>
+
+        <div class="card">
+          <h3>
+            <i class="fas fa-quran"></i> Ayat-Ayat Al-Qur'an tentang Waris
+          </h3>
+
+          <div class="ayat-carousel" aria-roledescription="carousel">
+            <div class="carousel-track">
+              <div class="ayat slide" data-index="0">
+                <div class="arabic">
+                  يُوصِيكُمُ اللَّهُ فِي أَوْلَادِكُمْ ۖ لِلذَّكَرِ مِثْلُ حَظِّ
+                  الْأُنثَيَيْنِ ۚ فَإِن كُنَّ نِسَاءً فَوْقَ اثْنَتَيْنِ فَلَهُنَّ
+                  ثُلُثَا مَا تَرَكَ ۖ وَإِن كَانَتْ وَاحِدَةً فَلَهَا النِّصْفُ ۚ
+                  وَلِأَبَوَيْهِ لِكُلِّ وَاحِدٍ مِّنْهُمَا السُّدُسُ مِمَّا تَرَكَ
+                  إِن كَانَ لَهُ وَلَدٌ ۚ فَإِن لَّمْ يَكُن لَّهُ وَلَدٌ وَوَرِثَهُ
+                  أَبَوَاهُ فَلِأُمِّهِ الثُّلُثُ ۚ فَإِن كَانَ لَهُ إِخْوَةٌ
+                  فَلِأُمِّهِ السُّدُسُ ۚ مِن بَعْدِ وَصِيَّةٍ يُوصِي بِهَا أَوْ
+                  دَيْنٍ ۗ آبَاؤُكُمْ وَأَبْنَاؤُكُمْ لَا تَدْرُونَ أَيُّهُمْ
+                  أَقْرَبُ لَكُمْ نَفْعًا ۚ فَرِيضَةً مِّنَ اللَّهِ ۗ إِنَّ اللَّهَ
+                  كَانَ عَلِيمًا حَكِيمًا
+                </div>
+                <p><strong>Q.S. An-Nisa: 11</strong></p>
+                <p>
+                  "Allah mensyariatkan (mewajibkan) kepadamu tentang (pembagian
+                  warisan untuk) anak-anakmu, (yaitu) bagian seorang anak laki-laki
+                  sama dengan bagian dua orang anak perempuan. Dan jika anak itu
+                  semuanya perempuan lebih dari dua, maka bagian mereka dua pertiga
+                  dari harta yang ditinggalkan. Jika anak perempuan itu seorang
+                  saja, maka dia memperoleh setengah (harta). Dan untuk kedua orang
+                  ibu-bapak, bagian masing-masing seperenam dari harta yang
+                  ditinggalkan, jika yang meninggal mempunyai anak. Jika orang yang
+                  meninggal tidak mempunyai anak dan dia diwarisi oleh ibu-bapaknya
+                  (saja), maka ibunya mendapat sepertiga. Jika yang meninggal itu
+                  mempunyai beberapa saudara, maka ibunya mendapat seperenam.
+                  (Pembagian-pembagian tersebut di atas) setelah (dipenuhi) wasiat
+                  yang dibuatnya atau (dan setelah dibayar) utangnya. (Tentang)
+                  orang tuamu dan anak-anakmu, kamu tidak mengetahui siapa di antara
+                  mereka yang lebih banyak manfaatnya bagimu. Ini adalah ketetapan
+                  Allah. Sungguh, Allah Maha Mengetahui, Maha Bijaksana."
+                </p>
+              </div>
+
+              <div class="ayat slide" data-index="1">
+                <div class="arabic">
+                  وَلَكُمْ نِصْفُ مَا تَرَكَ أَزْوَاجُكُمْ إِن لَّمْ يَكُن لَّهُنَّ
+                  وَلَدٌ ۚ فَإِن كَانَ لَهُنَّ وَلَدٌ فَلَكُمُ الرُّبُعُ مِمَّا
+                  تَرَكْنَ ۚ مِن بَعْدِ وَصِيَّةٍ يُوصِينَ بِهَا أَوْ دَيْنٍ ۚ
+                  وَلَهُنَّ الرُّبُعُ مِمَّا تَرَكْتُمْ إِن لَّمْ يَكُن لَّكُمْ
+                  وَلَدٌ ۚ فَإِن كَانَ لَكُمْ وَلَدٌ فَلَهُنَّ الثُّمُنُ مِمَّا
+                  تَرَكْتُم ۚ مِّن بَعْدِ وَصِيَّةٍ تُوصُونَ بِهَا أَوْ دَيْنٍ ۗ
+                  وَإِن كَانَ رَجُلٌ يُورَثُ كَلَالَةً أَوِ امْرَأَةٌ وَلَهُ أَخٌ
+                  أَوْ أُخْتٌ فَلِكُلِّ وَاحِدٍ مِّنْهُمَا السُّدُسُ ۚ فَإِن كَانُوا
+                  أَكْثَرَ مِن ذَٰلِكَ فَهُمْ شُرَكَاءُ فِي الثُّلُثِ ۚ مِن بَعْدِ
+                  وَصِيَّةٍ يُوصَىٰ بِهَا أَوْ دَيْنٍ غَيْرَ مُضَارٍّ ۚ وَصِيَّةً
+                  مِّنَ اللَّهِ ۗ وَاللَّهُ عَلِيمٌ حَلِيمٌ
+                </div>
+                <p><strong>Q.S. An-Nisa: 12</strong></p>
+                <p>
+                  "Dan bagimu (suami) mendapat separuh dari harta yang ditinggalkan
+                  istri-istrimu, jika mereka tidak mempunyai anak. Jika mereka
+                  mempunyai anak, maka kamu mendapat seperempat dari harta yang
+                  ditinggalkannya setelah (dipenuhi) wasiat yang mereka buat atau
+                  (dan setelah dibayar) utangnya. Dan para istri memperoleh
+                  seperempat harta yang kamu tinggalkan jika kamu tidak mempunyai
+                  anak. Jika kamu mempunyai anak, maka para istri memperoleh
+                  seperdelapan dari harta yang kamu tinggalkan setelah (dipenuhi)
+                  wasiat yang kamu buat atau (dan setelah dibayar) utang-utangmu.
+                  Jika seseorang mati, baik laki-laki maupun perempuan yang tidak
+                  meninggalkan ayah dan tidak meninggalkan anak, tetapi mempunyai
+                  seorang saudara laki-laki (seibu saja) atau seorang saudara
+                  perempuan (seibu saja), maka bagi masing-masing dari kedua jenis
+                  saudara itu seperenam harta. Tetapi jika saudara-saudara seibu itu
+                  lebih dari seorang, maka mereka bersama-sama dalam bagian yang
+                  sepertiga itu, setelah (dipenuhi) wasiat yang dibuat olehnya atau
+                  (dan setelah dibayar) utangnya dengan tidak memberi mudarat
+                  (kepada ahli waris). (Allah menetapkan yang demikian itu sebagai)
+                  syariat yang benar-benar dari Allah. Dan Allah Maha Mengetahui,
+                  Maha Penyantun."
+                </p>
+              </div>
+            </div>
+
+            <button class="carousel-btn prev" aria-label="Sebelumnya">&lsaquo;</button>
+            <button class="carousel-btn next" aria-label="Berikutnya">&rsaquo;</button>
+
+            <div class="carousel-indicators" role="tablist">
+              <button class="indicator active" data-slide="0" aria-label="Slide 1"></button>
+              <button class="indicator" data-slide="1" aria-label="Slide 2"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="calculator" class="section">
+        <h2>Perhitungan Waris Islam</h2>
+
+        <div class="calculator-grid">
+          <div class="calculator-form">
+            <div class="card">
+              <h3><i class="fas fa-calculator"></i> Data Pewaris</h3>
+              <div class="form-group">
+                <label for="total-wealth">Total Harta Warisan (Rp)</label>
+                <input
+                  type="text"
+                  id="total-wealth"
+                  placeholder="Masukkan jumlah total harta warisan"
+                />
+                <small class="form-help"
+                  >Total seluruh harta yang ditinggalkan pewaris</small
+                >
+              </div>
+
+              <div class="form-group">
+                <label for="tajhiz">Biaya Pengurusan Jenazah (Rp)</label>
+                <input
+                  type="text"
+                  id="tajhiz"
+                  placeholder="Masukkan biaya pemakaman/pengurusan jenazah"
+                />
+                <small class="form-help"
+                  >(Biaya tajhiz/pemakaman yang dikeluarkan sebelum waris dibagi)*kosongkan jika tidak ada</small
+                >
+              </div>
+
+              <div class="form-group">
+                <label for="debt">Utang Pewaris (Rp)</label>
+                <input
+                  type="text"
+                  id="debt"
+                  placeholder="Masukkan jumlah utang yang harus dibayar"
+                />
+                <small class="form-help"
+                  >(Utang yang harus dilunasi dari harta warisan)*kosongkan jika
+                  tidak ada</small
+                >
+              </div>
+
+              <div class="form-group">
+                <label for="will">Wasiat (Rp)</label>
+                <input
+                  type="text"
+                  id="will"
+                  placeholder="Masukkan jumlah wasiat (maksimal 1/3 harta)"
+                />
+                <small class="form-help"
+                  >Wasiat untuk non-ahli waris (maksimal 1/3 harta
+                  bersih)*kosongkan jika tidak ada</small
+                >
+              </div>
+            </div>
+
+            <div class="card">
+              <h3><i class="fas fa-user-plus"></i> Tambah Ahli Waris</h3>
+              <div class="form-group">
+                <label for="heir-type">Jenis Ahli Waris</label>
+                <select id="heir-type">
+                  <option value="">Pilih jenis ahli waris</option>
+                  <option value="suami">Suami</option>
+                  <option value="istri">Istri</option>
+                  <option value="anak-laki">Anak Laki-laki</option>
+                  <option value="anak-perempuan">Anak Perempuan</option>
+                  <option value="cucu-laki">Cucu Laki-laki</option>
+                  <option value="cucu-perempuan">Cucu Perempuan</option>
+                  <option value="ayah">Ayah</option>
+                  <option value="ibu">Ibu</option>
+                  <option value="kakek">Kakek</option>
+                  <option value="nenek">Nenek</option>
+                  <option value="saudara-laki">Saudara Laki-laki</option>
+                  <option value="saudara-perempuan">Saudara Perempuan</option>
+                </select>
+              </div>
+
+              <div class="input-group">
+                <input
+                  type="number"
+                  id="heir-count"
+                  placeholder="Jumlah"
+                  min="1"
+                  value="1"
+                />
+                <button class="btn-add" id="add-heir">
+                  <i class="fas fa-plus"></i> Tambah
+                </button>
+              </div>
+
+              <div class="heir-list" id="heir-list">
+                <div class="empty-state">
+                  <i class="fas fa-users"></i>
+                  <p>Belum ada ahli waris yang ditambahkan</p>
+                </div>
+              </div>
+            </div>
+
+            <button class="btn btn-calculate" id="calculate-btn">
+              <i class="fas fa-calculator"></i> Hitung Pembagian Waris
+            </button>
+          </div>
+
+          <div class="calculator-result">
+            <div class="result-container" id="result-container">
+              <div class="print-header" id="print-header">
+                <div class="print-title">
+                  <h2><i class="fas fa-scroll"></i> Siwaris untuk Umat</h2>
+                  <p>Laporan Pembagian Harta Warisan Sesuai Syariat Islam</p>
+                </div>
+                <div class="print-meta">
+                  <div class="meta-item">
+                    <span>Tanggal Cetak:</span>
+                    <strong id="print-date">-</strong>
+                  </div>
+                  <div class="meta-item">
+                    <span>No. Laporan:</span>
+                    <strong id="print-number">-</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="excel-table-container">
+                <table class="excel-table">
+                  <thead>
+                    <tr>
+                      <th>No</th>
+                      <th>Ahli Waris</th>
+                      <th>Jumlah</th>
+                      <th>Bagian</th>
+                      <th>Persentase</th>
+                      <th>Nominal (Rp)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="heir-results">
+                    <tr>
+                      <td colspan="6" class="empty-table">
+                        <i class="fas fa-table"></i>
+                        <p>Hasil perhitungan akan muncul di sini</p>
+                      </td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colspan="2"><strong>TOTAL</strong></td>
+                      <td><strong id="total-heirs">0</strong></td>
+                      <td><strong>-</strong></td>
+                      <td><strong>100%</strong></td>
+                      <td><strong id="total-distribution">Rp 0</strong></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <div class="print-actions">
+                <button class="btn btn-print" id="print-btn">
+                  <i class="fas fa-print"></i> Cetak Laporan / PDF
+                </button>
+                <button class="btn" id="export-excel-btn" style="background-color: #1d6f42; color: white;">
+                  <i class="fas fa-file-excel"></i> Export Excel
+                </button>
+                <button class="btn btn-reset" id="reset-btn">
+                  <i class="fas fa-redo"></i> Hitung Ulang
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="panduan" class="section">
+        <h2>Panduan Penggunaan</h2>
+
+        <div class="card">
+          <h3><i class="fas fa-play-circle"></i> Langkah-Langkah Penggunaan</h3>
+          <div class="steps">
+            <div class="step">
+              <div class="step-number">1</div>
+              <div class="step-content">
+                <h4>Masukkan Data Pewaris</h4>
+                <p>
+                  Isi total harta warisan, utang yang harus dibayar, dan wasiat
+                  (jika ada). Wasiat maksimal 1/3 dari harta bersih setelah
+                  dikurangi utang.
+                </p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-number">2</div>
+              <div class="step-content">
+                <h4>Tambah Ahli Waris</h4>
+                <p>
+                  Pilih jenis ahli waris dan jumlahnya, kemudian klik tombol
+                  "Tambah". Ulangi hingga semua ahli waris tercatat.
+                </p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-number">3</div>
+              <div class="step-content">
+                <h4>Hitung Pembagian</h4>
+                <p>
+                  Klik tombol "Hitung Pembagian Waris" untuk melihat hasil
+                  perhitungan berdasarkan syariat Islam.
+                </p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-number">4</div>
+              <div class="step-content">
+                <h4>Cetak Hasil</h4>
+                <p>
+                  Gunakan tombol "Cetak Laporan" untuk mencetak hasil
+                  perhitungan dalam format tabel Excel.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SECTION: Mudharabah ===== -->
+      <section id="mudharabah" class="section" style="display: none">
+        <h2>Mudharabah</h2>
+        <div class="card">
+          <h3><i class="fas fa-info-circle"></i> Apa itu Mudharabah?</h3>
+          <p>
+            Mudharabah adalah bentuk kerjasama antara pemilik modal (shahibul
+            maal) dan pengelola (mudharib) dimana pemilik modal menyediakan
+            seluruh atau sebagian modal, sedangkan pengelola mengelola usaha
+            tersebut. Keuntungan dibagi sesuai nisbah yang disepakati, sedangkan
+            kerugian ditanggung oleh pemilik modal.
+          </p>
+        </div>
+        <div class="card">
+          <h3><i class="fas fa-handshake"></i> Kalkulator Mudharabah</h3>
+          <div class="form-group">
+            <label>Modal Pemilik (Rp)</label
+            ><input
+              type="text"
+              id="mud_modal_owner"
+              placeholder="Masukkan modal pemilik"
+            />
+          </div>
+          <div class="form-group">
+            <label>Modal Pengelola (opsional) (Rp)</label
+            ><input
+              type="text"
+              id="mud_modal_manager"
+              placeholder="Masukkan modal pengelola (0 jika tidak ada)"
+            /><small class="form-help"
+              >Jika pengelola tidak memberikan modal, isi 0.</small
+            >
+          </div>
+          <div class="form-group">
+            <label>Nisbah Pemilik (%)</label
+            ><input
+              type="number"
+              id="mud_nisbah_owner"
+              placeholder="Contoh: 70"
+            />
+          </div>
+          <div class="form-group">
+            <label>Nisbah Pengelola (%)</label
+            ><input
+              type="number"
+              id="mud_nisbah_manager"
+              placeholder="Contoh: 30"
+            />
+          </div>
+          <div class="form-group">
+            <label>Keuntungan Bersih (Rp)</label
+            ><input
+              type="text"
+              id="mud_profit"
+              placeholder="Masukkan jumlah keuntungan usaha"
+            />
+          </div>
+          <div style="display: flex; gap: 0.5rem">
+            <button class="btn" id="calc-mudharabah">
+              <i class="fas fa-calculator"></i> Hitung</button
+            ><button class="btn btn-print" id="print-mudharabah">
+              <i class="fas fa-print"></i> Cetak</button
+            ><button class="btn btn-reset" id="reset-mudharabah">Reset</button>
+          </div>
+          <div class="card" style="margin-top: 1rem">
+            <h3>Hasil Mudharabah</h3>
+            <table class="report-table" id="mudharabah-result-table">
+              <thead>
+                <tr>
+                  <th>Partisipan</th>
+                  <th>Modal (Rp)</th>
+                  <th>Nisbah</th>
+                  <th>Jumlah Keuntungan (Rp)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="4" class="empty-table">
+                    Klik Hitung untuk melihat hasil
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SECTION: Musyarakah ===== -->
+      <section id="musyarakah" class="section" style="display: none">
+        <h2>Musyarakah</h2>
+        <div class="card">
+          <h3><i class="fas fa-info-circle"></i> Apa itu Musyarakah?</h3>
+          <p>
+            Musyarakah adalah bentuk kerjasama antara dua pihak atau lebih
+            dimana masing-masing pihak menyediakan modal untuk suatu usaha.
+            Keuntungan dan kerugian dibagi sesuai dengan proporsi modal yang
+            disetorkan oleh masing-masing pihak.
+          </p>
+        </div>
+        <div class="card">
+          <h3><i class="fas fa-users"></i> Kalkulator Musyarakah</h3>
+          <div class="form-group">
+            <label>Modal Pihak A (Rp)</label
+            ><input
+              type="text"
+              id="mus_modal_a"
+              placeholder="Masukkan modal pihak A"
+            />
+          </div>
+          <div class="form-group">
+            <label>Modal Pihak B (Rp)</label
+            ><input
+              type="text"
+              id="mus_modal_b"
+              placeholder="Masukkan modal pihak B"
+            />
+          </div>
+          <div class="form-group">
+            <label>Keuntungan Bersih (Rp)</label
+            ><input
+              type="number"
+              id="mus_profit"
+              placeholder="Masukkan jumlah keuntungan usaha"
+            />
+          </div>
+          <div style="display: flex; gap: 0.5rem">
+            <button class="btn" id="calc-musyarakah">
+              <i class="fas fa-calculator"></i> Hitung</button
+            ><button class="btn btn-print" id="print-musyarakah">
+              <i class="fas fa-print"></i> Cetak</button
+            ><button class="btn btn-reset" id="reset-musyarakah">Reset</button>
+          </div>
+          <div class="card" style="margin-top: 1rem">
+            <h3>Hasil Musyarakah</h3>
+            <table class="report-table" id="musyarakah-result-table">
+              <thead>
+                <tr>
+                  <th>Partisipan</th>
+                  <th>Modal (Rp)</th>
+                  <th>% Modal</th>
+                  <th>Keuntungan (Rp)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="4" class="empty-table">
+                    Klik Hitung untuk melihat hasil
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SECTION: Bagi Hasil Bank ===== -->
+      <section id="bagi-hasil" class="section" style="display: none">
+        <h2>Sistem Bagi Hasil di Perbankan</h2>
+        <div class="card">
+          <h3>
+            <i class="fas fa-info-circle"></i> Apa itu Sistem Bagi Hasil Bank?
+          </h3>
+          <p>
+            Sistem bagi hasil adalah mekanisme pembagian keuntungan antara bank
+            dan nasabah dalam produk perbankan syariah seperti tabungan atau
+            deposito. Keuntungan dibagi berdasarkan nisbah yang disepakati
+            antara bank dan nasabah.
+          </p>
+        </div>
+        <div class="card">
+          <h3><i class="fas fa-university"></i> Kalkulator Bagi Hasil Bank</h3>
+          <div class="form-group">
+            <label>Jumlah Dana (Rp)</label
+            ><input
+              type="text"
+              id="bank_fund"
+              placeholder="Jumlah dana yang diinvestasikan"
+            />
+          </div>
+          <div class="form-group">
+            <label>Nisbah Bank (%)</label
+            ><input
+              type="number"
+              id="bank_nisbah_bank"
+              placeholder="Contoh: 60"
+            />
+          </div>
+          <div class="form-group">
+            <label>Nisbah Nasabah (%)</label
+            ><input
+              type="number"
+              id="bank_nisbah_customer"
+              placeholder="Contoh: 40"
+            />
+          </div>
+          <div class="form-group">
+            <label>Keuntungan Bersih (Rp)</label
+            ><input
+              type="text"
+              id="bank_profit"
+              placeholder="Masukkan jumlah keuntungan usaha"
+            />
+          </div>
+          <div style="display: flex; gap: 0.5rem">
+            <button class="btn" id="calc-bagi-hasil">
+              <i class="fas fa-calculator"></i> Hitung</button
+            ><button class="btn btn-print" id="print-bagi-hasil">
+              <i class="fas fa-print"></i> Cetak</button
+            ><button class="btn btn-reset" id="reset-bagi-hasil">Reset</button>
+          </div>
+          <div class="card" style="margin-top: 1rem">
+            <h3>Hasil Bagi Hasil</h3>
+            <table class="report-table" id="bagi-hasil-result-table">
+              <thead>
+                <tr>
+                  <th>Pihak</th>
+                  <th>Nisbah</th>
+                  <th>Keuntungan (Rp)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="3" class="empty-table">
+                    Klik Hitung untuk melihat hasil
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container">
+        <div class="footer-content">
+          <div class="footer-logo">
+            <i class="fas fa-balance-scale"></i>
+            <h3>Siwaris untuk Umat</h3>
+          </div>
+          <p>
+            Menghitung pembagian warisan sesuai syariat Islam dengan mudah dan
+            akurat
+          </p>
+          <div class="footer-links">
+            <a href="#" class="nav-link" data-target="home">Beranda</a>
+            <a href="#" class="nav-link" data-target="about">Tentang</a>
+            <a href="#" class="nav-link" data-target="syariat">Syariat</a>
+            <a href="#" class="nav-link" data-target="calculator">Kalkulator</a>
+            <a href="#" class="nav-link" data-target="panduan">Panduan</a>
+          </div>
+          <div class="social-links">
+            <a href="#"><i class="fab fa-facebook"></i></a>
+            <a href="#"><i class="fab fa-twitter"></i></a>
+            <a href="#"><i class="fab fa-instagram"></i></a>
+            <a href="#"><i class="fab fa-youtube"></i></a>
+            <a href="#"><i class="fab fa-whatsapp"></i></a>
+          </div>
+          <p>&copy;Siwaris untuk Umat | 2026 | Kelompok 1</p>
+        </div>
+      </div>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>
