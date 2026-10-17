@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
+    <a href="#calculator" class="skip-link">Lewati ke Kalkulator Utama</a>
     <header>
       <div class="container">
         <div class="header-top">
@@ -37,7 +38,7 @@
             </div>
           </div>
           <div class="header-actions">
-            <button class="btn-theme" id="theme-toggle" title="Ubah Tema">
+            <button class="btn-theme" id="theme-toggle" title="Ubah Tema" aria-label="Ubah Tema Gelap atau Terang">
               <i class="fas fa-moon"></i>
             </button>
           </div>
@@ -46,7 +47,7 @@
           <div class="logo">
             <i class="fas fa-balance-scale"></i>
             <h1>Si-Waris</h1>
-            <button class="mobile-menu-btn">
+            <button class="mobile-menu-btn" aria-label="Buka Menu Navigasi">
               <i class="fas fa-bars"></i>
             </button>
           </div>
@@ -478,13 +479,19 @@
               </div>
 
               <div class="print-actions">
-                <button class="btn btn-print" id="print-btn">
-                  <i class="fas fa-print"></i> Cetak Laporan / PDF
+                <button class="btn btn-print" id="print-btn" aria-label="Cetak Hasil Pembagian">
+                  <i class="fas fa-print"></i> Cetak / Print
                 </button>
-                <button class="btn" id="export-excel-btn" style="background-color: #1d6f42; color: white;">
+                <button class="btn btn-pdf" id="export-pdf-btn" style="background-color: #dc3545; color: white;" aria-label="Unduh Dokumen PDF">
+                  <i class="fas fa-file-pdf"></i> Unduh PDF
+                </button>
+                <button class="btn" id="export-excel-btn" style="background-color: #1d6f42; color: white;" aria-label="Export ke File Excel">
                   <i class="fas fa-file-excel"></i> Export Excel
                 </button>
-                <button class="btn btn-reset" id="reset-btn">
+                <button class="btn btn-share" id="share-btn" style="background-color: #0d6efd; color: white;" aria-label="Salin Tautan Hasil Perhitungan">
+                  <i class="fas fa-share-nodes"></i> Salin Link
+                </button>
+                <button class="btn btn-reset" id="reset-btn" aria-label="Hitung Ulang dan Reset Form">
                   <i class="fas fa-redo"></i> Hitung Ulang
                 </button>
               </div>
@@ -807,6 +814,9 @@
       </div>
     </footer>
 
+    <!-- Library jsPDF untuk export PDF langsung -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

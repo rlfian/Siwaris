@@ -11,11 +11,12 @@ const appData = {
 document.addEventListener("DOMContentLoaded", () => {
   initializeApp();
   setupEventListeners();
-  updateStats();
+  updateStats(true);
   initializeDates();
   initializeTheme();
   startClock();
   initializeAyatCarousel();
+  checkSharedUrl();
 });
 
 function initializeApp() {
@@ -38,8 +39,14 @@ function setupEventListeners() {
   const printBtn = document.getElementById("print-btn");
   if (printBtn) printBtn.addEventListener("click", printReport);
 
+  const exportPdfBtn = document.getElementById("export-pdf-btn");
+  if (exportPdfBtn) exportPdfBtn.addEventListener("click", exportToPDF);
+
   const exportExcelBtn = document.getElementById("export-excel-btn");
   if (exportExcelBtn) exportExcelBtn.addEventListener("click", exportToExcel);
+
+  const shareBtn = document.getElementById("share-btn");
+  if (shareBtn) shareBtn.addEventListener("click", shareCalculation);
 
   const resetBtn = document.getElementById("reset-btn");
   if (resetBtn) resetBtn.addEventListener("click", resetCalculator);
@@ -898,6 +905,264 @@ function exportToExcel() {
   showAlert("Laporan Excel berhasil diunduh", "success");
 }
 
+// ===== Export ke PDF Resmi =====
+function exportToPDF() {
+  const table = document.querySelector("#result-container .excel-table");
+  if (!table || !document.getElementById("heir-results")?.children.length) {
+    showAlert("Tidak ada hasil perhitungan untuk diekspor ke PDF", "warning");
+    return;
+  }
+
+  const { jsPDF } = window.jspdf || {};
+  if (!jsPDF) {
+    printReport();
+    return;
+  }
+
+  try {
+    const doc = new jsPDF({
+      orientation: "portrait",
+      unit: "mm",
+      format: "a4"
+    });
+
+    const now = new Date();
+    const gregorianDate = now.toLocaleDateString("id-ID", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric"
+    });
+    const hijriDate = convertToHijri(now);
+    const reportNumber =
+      "SW/" +
+      now.getFullYear() +
+      "/" +
+      String(now.getMonth() + 1).padStart(2, "0") +
+      "/" +
+      String(now.getDate()).padStart(2, "0") +
+      "/" +
+      String(now.getHours()).padStart(2, "0") +
+      String(now.getMinutes()).padStart(2, "0");
+
+    // Header biru elegan
+    doc.setFillColor(0, 86, 179);
+    doc.rect(0, 0, 210, 24, "F");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(15);
+    doc.setTextColor(255, 255, 255);
+    doc.text("SIWARIS UNTUK UMAT", 14, 11);
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(220, 235, 255);
+    doc.text("Laporan Pembagian Harta Warisan Sesuai Syariat Islam", 14, 18);
+
+    // Meta box
+    doc.setTextColor(60, 60, 60);
+    doc.setFontSize(9);
+    doc.text(`No. Laporan: ${reportNumber}`, 14, 32);
+    doc.text(`Tanggal: ${gregorianDate} / ${hijriDate}`, 14, 37);
+
+    // Ringkasan Harta Pewaris
+    const totalWealth = document.getElementById("total-wealth")?.value || "0";
+    const tajhiz = document.getElementById("tajhiz")?.value || "0";
+    const debt = document.getElementById("debt")?.value || "0";
+    const will = document.getElementById("will")?.value || "0";
+    const netDistribution = document.getElementById("total-distribution")?.textContent || "Rp 0";
+
+    doc.setDrawColor(210, 220, 230);
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(14, 42, 182, 24, 2, 2, "FD");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(30, 41, 59);
+    doc.text("Ringkasan Harta Pewaris:", 18, 48);
+
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(71, 85, 105);
+    doc.text(`Total Harta : Rp ${totalWealth}`, 18, 54);
+    doc.text(`Biaya Jenazah : Rp ${tajhiz}`, 18, 60);
+    doc.text(`Utang : Rp ${debt}`, 100, 54);
+    doc.text(`Wasiat : Rp ${will}`, 100, 60);
+
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(0, 86, 179);
+    doc.text(`Total Bersih Dibagi: ${netDistribution}`, 18, 65);
+
+    // Siapkan data baris tabel
+    const rows = [];
+    const tableRows = document.querySelectorAll("#heir-results tr");
+    tableRows.forEach((tr) => {
+      const cells = tr.querySelectorAll("td");
+      if (cells.length >= 6) {
+        rows.push([
+          cells[0].textContent.trim(),
+          cells[1].textContent.trim(),
+          cells[2].textContent.trim(),
+          cells[3].textContent.trim(),
+          cells[4].textContent.trim(),
+          cells[5].textContent.trim()
+        ]);
+      }
+    });
+
+    const totalHeirs = document.getElementById("total-heirs")?.textContent || "0";
+    rows.push([
+      "",
+      "TOTAL",
+      totalHeirs + " orang",
+      "-",
+      "100%",
+      netDistribution
+    ]);
+
+    doc.autoTable({
+      startY: 71,
+      head: [["No", "Ahli Waris", "Jumlah", "Bagian", "Persentase", "Nominal (Rp)"]],
+      body: rows,
+      theme: "grid",
+      headStyles: {
+        fillColor: [0, 86, 179],
+        textColor: [255, 255, 255],
+        fontStyle: "bold",
+        halign: "center"
+      },
+      bodyStyles: {
+        textColor: [50, 50, 50],
+        fontSize: 9
+      },
+      columnStyles: {
+        0: { halign: "center", cellWidth: 12 },
+        1: { halign: "left" },
+        2: { halign: "center", cellWidth: 20 },
+        3: { halign: "center", cellWidth: 24 },
+        4: { halign: "center", cellWidth: 24 },
+        5: { halign: "right" }
+      },
+      didParseCell: function(data) {
+        if (data.row.index === rows.length - 1) {
+          data.cell.styles.fontStyle = "bold";
+          data.cell.styles.fillColor = [240, 244, 250];
+        }
+      }
+    });
+
+    const finalY = doc.lastAutoTable?.finalY || 160;
+    doc.setFontSize(8);
+    doc.setFont("helvetica", "italic");
+    doc.setTextColor(100, 116, 139);
+    doc.text(
+      "Catatan: Perhitungan ini didasarkan pada ketentuan syariat Islam (Al-Qur'an Surah An-Nisa).",
+      14,
+      finalY + 10
+    );
+    doc.text(
+      "Untuk kasus waris bersengketa atau situasi kompleks, disarankan berkonsultasi langsung ke Pengadilan Agama / Ulama Fiqih.",
+      14,
+      finalY + 15
+    );
+
+    doc.save(`Laporan_Siwaris_${now.toISOString().slice(0, 10)}.pdf`);
+    showAlert("Dokumen PDF berhasil diunduh!", "success");
+  } catch (err) {
+    console.error("Gagal export PDF:", err);
+    printReport();
+  }
+}
+
+// ===== Berbagi Hasil Perhitungan (Share Link) =====
+function shareCalculation() {
+  const totalWealth = (document.getElementById("total-wealth")?.value || "").replace(/\./g, "");
+  const tajhiz = (document.getElementById("tajhiz")?.value || "").replace(/\./g, "");
+  const debt = (document.getElementById("debt")?.value || "").replace(/\./g, "");
+  const will = (document.getElementById("will")?.value || "").replace(/\./g, "");
+
+  if (!totalWealth || appData.currentHeirs.length === 0) {
+    showAlert("Lakukan perhitungan waris terlebih dahulu sebelum membagikan", "warning");
+    return;
+  }
+
+  const payload = {
+    totalWealth,
+    tajhiz,
+    debt,
+    will,
+    heirs: appData.currentHeirs
+  };
+
+  const shareUrl = `${window.location.origin}${window.location.pathname}#calc=${encodeURIComponent(JSON.stringify(payload))}`;
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(shareUrl).then(() => {
+      showAlert("Tautan perhitungan berhasil disalin ke clipboard!", "success");
+    }).catch(() => {
+      fallbackCopy(shareUrl);
+    });
+  } else {
+    fallbackCopy(shareUrl);
+  }
+}
+
+function fallbackCopy(text) {
+  const input = document.createElement("textarea");
+  input.value = text;
+  document.body.appendChild(input);
+  input.select();
+  try {
+    document.execCommand("copy");
+    showAlert("Tautan perhitungan berhasil disalin!", "success");
+  } catch (err) {
+    prompt("Salin tautan ini:", text);
+  }
+  document.body.removeChild(input);
+}
+
+// ===== Baca Data dari Hash URL =====
+function checkSharedUrl() {
+  const hash = window.location.hash;
+  if (!hash || !hash.includes("calc=")) return;
+  try {
+    const jsonStr = decodeURIComponent(hash.split("calc=")[1]);
+    const data = JSON.parse(jsonStr);
+    if (data) {
+      if (data.totalWealth) {
+        const tw = document.getElementById("total-wealth");
+        if (tw) tw.value = formatRupiah(String(data.totalWealth));
+      }
+      if (data.tajhiz) {
+        const tj = document.getElementById("tajhiz");
+        if (tj) tj.value = formatRupiah(String(data.tajhiz));
+      }
+      if (data.debt) {
+        const db = document.getElementById("debt");
+        if (db) db.value = formatRupiah(String(data.debt));
+      }
+      if (data.will) {
+        const wl = document.getElementById("will");
+        if (wl) wl.value = formatRupiah(String(data.will));
+      }
+      if (Array.isArray(data.heirs) && data.heirs.length > 0) {
+        appData.currentHeirs = data.heirs;
+        updateHeirList();
+      }
+
+      // Berpindah ke tab perhitungan
+      const calcLink = document.querySelector('[data-target="calculator"]');
+      if (calcLink) calcLink.click();
+
+      setTimeout(() => {
+        calculateInheritance();
+        showAlert("Data pembagian waris berhasil dimuat dari tautan!", "success");
+      }, 400);
+    }
+  } catch (e) {
+    console.warn("Gagal membaca link share:", e);
+  }
+}
+
 // ===== Template Cetak Umum =====
 function buildPrintHTML(title, innerHTML) {
   const now = new Date();
@@ -1003,25 +1268,58 @@ function toggleMobileMenu() {
   if (nav) nav.classList.toggle("active");
 }
 
-// ===== Statistik =====
-function updateStats() {
+// ===== Statistik & Animasi Counter =====
+function animateCounter(element, start, end, duration = 1000, suffix = "") {
+  if (!element) return;
+  if (start === end) {
+    element.textContent = end.toLocaleString("id-ID") + suffix;
+    return;
+  }
+  let startTimestamp = null;
+  const step = (timestamp) => {
+    if (!startTimestamp) startTimestamp = timestamp;
+    const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+    const easeOutQuad = 1 - (1 - progress) * (1 - progress);
+    const current = Math.floor(easeOutQuad * (end - start) + start);
+    element.textContent = current.toLocaleString("id-ID") + suffix;
+    if (progress < 1) {
+      window.requestAnimationFrame(step);
+    } else {
+      element.textContent = end.toLocaleString("id-ID") + suffix;
+      element.parentElement?.classList.add("stat-updated");
+      setTimeout(() => element.parentElement?.classList.remove("stat-updated"), 600);
+    }
+  };
+  window.requestAnimationFrame(step);
+}
+
+function updateStats(animate = false) {
   const c = document.getElementById("stat-calculations");
   const u = document.getElementById("stat-users");
   const a = document.getElementById("stat-accuracy");
-  if (c) c.textContent = appData.calculations.toLocaleString();
-  if (u) u.textContent = appData.users.toLocaleString();
-  if (a) a.textContent = appData.accuracy + "%";
+
+  if (animate) {
+    if (c) animateCounter(c, 0, appData.calculations, 1200);
+    if (u) animateCounter(u, Math.max(0, appData.users - 100), appData.users, 1500);
+    if (a) animateCounter(a, 50, appData.accuracy, 1000, "%");
+  } else {
+    if (c) c.textContent = appData.calculations.toLocaleString("id-ID");
+    if (u) u.textContent = appData.users.toLocaleString("id-ID");
+    if (a) a.textContent = appData.accuracy + "%";
+  }
 }
 function updateCalculationStats() {
+  const prevCalc = appData.calculations;
   appData.calculations++;
   localStorage.setItem("warisCalculations", appData.calculations);
-  updateStats();
+  const c = document.getElementById("stat-calculations");
+  if (c) animateCounter(c, prevCalc, appData.calculations, 600);
 }
 function updateUserStats() {
   const randomIncrement = Math.floor(Math.random() * 3) + 1;
   appData.users += randomIncrement;
   localStorage.setItem("warisUsers", appData.users);
-  updateStats();
+  updateStats(false);
 }
 
 // ===== Alert =====
