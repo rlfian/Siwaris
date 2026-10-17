@@ -17,6 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
   startClock();
   initializeAyatCarousel();
   checkSharedUrl();
+  setupPWA();
 });
 
 function initializeApp() {
@@ -769,12 +770,66 @@ function calculateDistribution(netWealth) {
     remainder = 0;
   }
 
-  // Tambahkan baris nol untuk ahli waris lain (transparansi)
+  // Deteksi Ahli Waris yang Terhalang (Mahjub / Hijab Hirman)
+  const mahjubList = [];
+  const numGrandfather = countType("kakek");
+  const numGrandmother = countType("nenek");
+
+  if (numGrandfather > 0 && numFather > 0) {
+    mahjubList.push({
+      name: "Kakek",
+      count: numGrandfather,
+      reason: "Terhalang mendapatkan warisan karena adanya Ayah kandung (Al-Hujub bil Ab)."
+    });
+  }
+  if (numGrandmother > 0 && numMother > 0) {
+    mahjubList.push({
+      name: "Nenek",
+      count: numGrandmother,
+      reason: "Terhalang mendapatkan warisan karena adanya Ibu kandung (Al-Hujub bil Umm)."
+    });
+  }
+  if (maleGrand > 0 && maleChildren > 0) {
+    mahjubList.push({
+      name: "Cucu Laki-laki",
+      count: maleGrand,
+      reason: "Terhalang mendapatkan warisan karena adanya Anak Laki-laki pewaris."
+    });
+  }
+  if (femaleGrand > 0 && maleChildren > 0) {
+    mahjubList.push({
+      name: "Cucu Perempuan",
+      count: femaleGrand,
+      reason: "Terhalang mendapatkan warisan karena adanya Anak Laki-laki pewaris."
+    });
+  } else if (femaleGrand > 0 && femaleChildren >= 2 && maleGrand === 0) {
+    mahjubList.push({
+      name: "Cucu Perempuan",
+      count: femaleGrand,
+      reason: "Terhalang karena bagian maksimal 2/3 anak perempuan telah habis terpenuhi tanpa adanya cucu laki-laki sebagai penguat (ashabah bil ghair)."
+    });
+  }
+  if (numBrothers > 0 && siblingsBlocked) {
+    mahjubList.push({
+      name: "Saudara Laki-laki",
+      count: numBrothers,
+      reason: `Terhalang karena pewaris memiliki ${numFather > 0 ? "Ayah" : "keturunan (Anak/Cucu)"}.`
+    });
+  }
+  if (numSisters > 0 && siblingsBlocked) {
+    mahjubList.push({
+      name: "Saudara Perempuan",
+      count: numSisters,
+      reason: `Terhalang karena pewaris memiliki ${numFather > 0 ? "Ayah" : "keturunan (Anak/Cucu)"}.`
+    });
+  }
+
+  // Tambahkan baris nol untuk ahli waris yang terhalang (transparansi)
   appData.currentHeirs.forEach((h) => {
     const name = getHeirName(h.type);
     const exists = results.find((r) => r.name === name);
     if (!exists) {
-      results.push({ name, count: h.count, portion: "-", pct: 0, amount: 0 });
+      results.push({ name, count: h.count, portion: "Mahjub (Terhalang)", pct: 0, amount: 0 });
     }
   });
 
@@ -792,14 +847,15 @@ function calculateDistribution(netWealth) {
     remainder = 0;
   }
 
-  // Render tabel
+  // Render tabel hasil
   heirResults.innerHTML = "";
   let idx = 1;
   results.forEach((r) => {
     const tr = document.createElement("tr");
+    const isMahjub = r.amount === 0;
     tr.innerHTML = `<td>${idx++}</td><td><strong>${r.name}</strong></td><td>${
       r.count
-    } orang</td><td>${r.portion}</td><td>${(r.pct || 0).toFixed(
+    } orang</td><td><span class="${isMahjub ? 'badge-mahjub' : ''}">${r.portion}</span></td><td>${(r.pct || 0).toFixed(
       2
     )}%</td><td>Rp ${Math.round(r.amount || 0).toLocaleString()}</td>`;
     heirResults.appendChild(tr);
@@ -814,6 +870,10 @@ function calculateDistribution(netWealth) {
   );
   const td = document.getElementById("total-distribution");
   if (td) td.textContent = "Rp " + totalAmount.toLocaleString();
+
+  // Tampilkan keterangan Mahjub dan Grafik Pie / Donut
+  renderMahjub(mahjubList);
+  renderWarisChart(results.filter((r) => (r.amount || 0) > 0));
 
   if (Math.abs(totalAmount - netWealth) > 1) {
     showAlert(
@@ -1240,6 +1300,155 @@ function buildPrintHTML(title, innerHTML) {
   </html>`;
 }
 
+// ===== Mahjub & Chart Visualizer =====
+let warisChartInstance = null;
+
+function renderMahjub(mahjubList) {
+  const container = document.getElementById("mahjub-container");
+  const list = document.getElementById("mahjub-list");
+  if (!container || !list) return;
+
+  if (!mahjubList || mahjubList.length === 0) {
+    container.style.display = "none";
+    list.innerHTML = "";
+    return;
+  }
+
+  list.innerHTML = "";
+  mahjubList.forEach((m) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<div><strong>${m.name} (${m.count} orang):</strong> ${m.reason}</div>`;
+    list.appendChild(li);
+  });
+  container.style.display = "block";
+}
+
+function renderWarisChart(results) {
+  const chartWrapper = document.getElementById("chart-wrapper");
+  const canvas = document.getElementById("waris-chart");
+  if (!chartWrapper || !canvas || typeof Chart === "undefined") return;
+
+  if (!results || results.length === 0) {
+    chartWrapper.style.display = "none";
+    return;
+  }
+
+  chartWrapper.style.display = "block";
+
+  const labels = results.map((r) => `${r.name} (${r.portion})`);
+  const data = results.map((r) => Math.round(r.amount || 0));
+  const percentages = results.map((r) => (r.pct || 0).toFixed(1));
+
+  const colors = [
+    "#0056b3",
+    "#00a8ff",
+    "#ffb703",
+    "#10b981",
+    "#ec4899",
+    "#8b5cf6",
+    "#f97316",
+    "#14b8a6",
+    "#6366f1",
+    "#e11d48",
+  ];
+
+  if (warisChartInstance) {
+    warisChartInstance.destroy();
+  }
+
+  const isDark = document.body.classList.contains("dark-theme");
+  const ctx = canvas.getContext("2d");
+  warisChartInstance = new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          data: data,
+          backgroundColor: colors.slice(0, results.length),
+          borderWidth: 2,
+          borderColor: isDark ? "#252525" : "#ffffff",
+          hoverOffset: 8,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: {
+          position: "bottom",
+          labels: {
+            boxWidth: 14,
+            padding: 12,
+            font: {
+              family: "Montserrat, sans-serif",
+              size: 11,
+            },
+            color: isDark ? "#e0e0e0" : "#333333",
+          },
+        },
+        tooltip: {
+          callbacks: {
+            label: function (context) {
+              const val = context.raw || 0;
+              const pct = percentages[context.dataIndex] || 0;
+              return ` Rp ${val.toLocaleString("id-ID")} (${pct}%)`;
+            },
+          },
+        },
+      },
+      cutout: "55%",
+    },
+  });
+}
+
+// ===== PWA Service Worker & Install Prompt =====
+let deferredInstallPrompt = null;
+
+function setupPWA() {
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker
+        .register("./sw.js")
+        .then((reg) => {
+          console.log("Service Worker Si-Waris terdaftar:", reg.scope);
+        })
+        .catch((err) => {
+          console.warn("Registrasi Service Worker gagal:", err);
+        });
+    });
+  }
+
+  const installBtn = document.getElementById("pwa-install-btn");
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBtn) {
+      installBtn.style.display = "inline-flex";
+    }
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === "accepted") {
+        showAlert("Aplikasi Si-Waris berhasil dipasang di perangkat Anda!", "success");
+      }
+      deferredInstallPrompt = null;
+      installBtn.style.display = "none";
+    });
+  }
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (installBtn) installBtn.style.display = "none";
+    showAlert("Terima kasih telah memasang Si-Waris!", "success");
+  });
+}
+
 // ===== Reset =====
 function resetCalculator() {
   if (
@@ -1257,6 +1466,16 @@ function resetCalculator() {
     updateHeirList();
     const rc = document.getElementById("result-container");
     if (rc) rc.classList.remove("active");
+
+    const mc = document.getElementById("mahjub-container");
+    if (mc) mc.style.display = "none";
+    const cw = document.getElementById("chart-wrapper");
+    if (cw) cw.style.display = "none";
+    if (warisChartInstance) {
+      warisChartInstance.destroy();
+      warisChartInstance = null;
+    }
+
     showAlert("Kalkulator telah direset", "info");
     saveToLocalStorage();
   }

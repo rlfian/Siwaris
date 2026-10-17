@@ -1,0 +1,36 @@
+{
+  "name": "Si-Waris: Solusi Waris untuk Umat",
+  "short_name": "Si-Waris",
+  "description": "Kalkulator pembagian warisan dan muamalah syariah sesuai ketentuan Al-Qur'an dan Sunnah.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0056b3",
+  "theme_color": "#0056b3",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "timbangan.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "timbangan2.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/timbangan.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/timbangan2.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
