@@ -4,6 +4,8 @@ const appData = {
   currentHeirs: [],
   mazhab: "syafii",
   lastResult: null,
+  aset: [],
+  hartaTerakhir: null, // rincian harta dari hasil yang sedang tampil
   theme: "light",
 };
 
@@ -54,17 +56,19 @@ function setupEventListeners() {
   const mobileBtn = document.querySelector(".mobile-menu-btn");
   if (mobileBtn) mobileBtn.addEventListener("click", toggleMobileMenu);
 
-  const tw = document.getElementById("total-wealth");
-  if (tw) tw.addEventListener("input", validateWealthInput);
-
-  const tj = document.getElementById("tajhiz");
-  if (tj) tj.addEventListener("input", validateTajhizInput);
-
-  const db = document.getElementById("debt");
-  if (db) db.addEventListener("input", validateDebtInput);
-
-  const wl = document.getElementById("will");
-  if (wl) wl.addEventListener("input", validateWillInput);
+  KOLOM_HARTA.forEach(([id]) => {
+    const input = document.getElementById(id);
+    input?.addEventListener("input", saatHartaBerubah);
+    input?.addEventListener("change", saveToLocalStorage);
+  });
+  const persen = document.getElementById("persen-pasangan");
+  persen?.addEventListener("input", perbaruiGonoGini);
+  persen?.addEventListener("change", function () {
+    this.value = Harta.normalisasiPersen(this.value);
+    perbaruiGonoGini();
+    saveToLocalStorage();
+  });
+  setupAset();
 
   const mazhabSelect = document.getElementById("mazhab");
   if (mazhabSelect) mazhabSelect.addEventListener("change", changeMazhab);
@@ -298,6 +302,7 @@ function addHeir() {
 }
 
 function updateHeirList() {
+  perbaruiGonoGini();
   const heirList = document.getElementById("heir-list");
   if (!heirList) return;
   if (appData.currentHeirs.length === 0) {
@@ -323,7 +328,7 @@ function updateHeirList() {
       </button>`;
     heirList.appendChild(heirItem);
   });
-  document.querySelectorAll(".btn-remove").forEach((btn) => {
+  heirList.querySelectorAll(".btn-remove").forEach((btn) => {
     btn.addEventListener("click", function () {
       const index = parseInt(this.getAttribute("data-index"));
       const removedHeir = appData.currentHeirs[index];
@@ -347,125 +352,204 @@ function formatRupiah(value) {
   return num.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
-// ===== Validasi =====
-function validateWealthInput() {
-  const rawValue = this.value.replace(/\./g, "");
-  const value = parseFloat(rawValue) || 0;
-  if (value < 0) {
-    this.value = "";
-    showAlert("Nilai harta warisan tidak boleh negatif", "error");
-  } else {
-    this.value = formatRupiah(this.value);
-  }
+// Teks dari pengguna (nama aset) harus lewat sini sebelum masuk ke HTML
+const esc = (teks) =>
+  String(teks).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// ===== Harta =====
+// [id kolom, nama di link bagikan & penyimpanan, nama di harta.js]
+const KOLOM_HARTA = [
+  ["total-wealth", "totalWealth", "total"],
+  ["harta-bersama", "bersama", "bersama"],
+  ["utang-bersama", "utangBersama", "utangBersama"],
+  ["tajhiz", "tajhiz", "tajhiz"],
+  ["debt", "debt", "utang"],
+  ["will", "will", "wasiat"],
+];
+
+function hitungHarta() {
+  const data = { persenPasangan: document.getElementById("persen-pasangan")?.value };
+  KOLOM_HARTA.forEach(([id, , nama]) => {
+    data[nama] = document.getElementById(id)?.value;
+  });
+  return Harta.hitung(data, appData.currentHeirs);
 }
-function validateTajhizInput() {
-  const wealthRaw = (
-    document.getElementById("total-wealth").value || ""
-  ).replace(/\./g, "");
-  const wealth = parseFloat(wealthRaw) || 0;
-  const rawValue = this.value.replace(/\./g, "");
-  const value = parseFloat(rawValue) || 0;
-  if (value < 0) {
-    this.value = "";
-    showAlert("Biaya pengurusan jenazah tidak boleh negatif", "error");
-  } else if (value > wealth) {
-    showAlert("Biaya pengurusan jenazah tidak boleh melebihi total harta", "warning");
-  }
+
+// Isi form harta dalam bentuk yang dipakai link bagikan dan localStorage
+function dataHarta() {
+  const data = {
+    persenPasangan: Harta.normalisasiPersen(document.getElementById("persen-pasangan")?.value),
+    aset: appData.aset,
+  };
+  KOLOM_HARTA.forEach(([id, nama]) => {
+    data[nama] = (document.getElementById(id)?.value || "").replace(/\./g, "");
+  });
+  return data;
+}
+
+// Semua kolom diisi ulang supaya angka lama di form tidak tercampur
+function isiHarta(data) {
+  KOLOM_HARTA.forEach(([id, nama]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = formatRupiah(String(data[nama] || ""));
+  });
+  const persen = document.getElementById("persen-pasangan");
+  if (persen) persen.value = Harta.normalisasiPersen(data.persenPasangan);
+  appData.aset = Harta.normalisasiAset(data.aset);
+  batalUbahAset();
+  perbaruiAset();
+}
+
+function saatHartaBerubah() {
   this.value = formatRupiah(this.value);
+  perbaruiGonoGini();
+  const harta = hitungHarta();
+  // Kekurangan data ditagih saat menghitung; di sini cukup angka yang bertentangan
+  if (harta.error && !["total", "pasangan", "habis"].includes(harta.kode)) showAlert(harta.error, "warning");
 }
-function validateDebtInput() {
-  const wealthRaw = (
-    document.getElementById("total-wealth").value || ""
-  ).replace(/\./g, "");
-  const wealth = parseFloat(wealthRaw) || 0;
-  const rawValue = this.value.replace(/\./g, "");
-  const value = parseFloat(rawValue) || 0;
-  if (value < 0) {
-    this.value = "";
-    showAlert("Nilai utang tidak boleh negatif", "error");
-  } else if (value > wealth) {
-    showAlert("Utang tidak boleh melebihi total harta warisan", "warning");
-  }
-  this.value = formatRupiah(this.value);
+
+function perbaruiGonoGini() {
+  const kotak = document.getElementById("gono-gini");
+  const info = document.getElementById("gono-gini-info");
+  if (!kotak || !info) return;
+  const bersama = Harta.angka(document.getElementById("harta-bersama").value);
+  kotak.hidden = !bersama;
+  if (!bersama) return;
+  const harta = hitungHarta();
+  info.textContent = harta.error
+    ? harta.error
+    : `${harta.pasangan} menerima ${rupiah(harta.bagianPasangan)} dari harta bersama. Harta milik pewaris: ${rupiah(harta.peninggalan)}.`;
 }
-function validateWillInput() {
-  const wealthRaw = (
-    document.getElementById("total-wealth").value || ""
-  ).replace(/\./g, "");
-  const wealth = parseFloat(wealthRaw) || 0;
-  const tajhizRaw = (document.getElementById("tajhiz")?.value || "").replace(/\./g, "");
-  const tajhiz = parseFloat(tajhizRaw) || 0;
-  const debtRaw = (document.getElementById("debt").value || "").replace(
-    /\./g,
-    ""
+
+// ===== Rincian Aset =====
+let asetDiubah = -1;
+
+function setupAset() {
+  const jenis = document.getElementById("aset-jenis");
+  if (!jenis) return;
+  const pilihan = (data) =>
+    Object.entries(data)
+      .map(([id, nama]) => `<option value="${id}">${nama}</option>`)
+      .join("");
+  jenis.innerHTML = pilihan(Harta.JENIS_ASET);
+  document.getElementById("aset-milik").innerHTML = pilihan(Harta.KEPEMILIKAN);
+  const nilai = document.getElementById("aset-nilai");
+  nilai.addEventListener("input", () => {
+    nilai.value = formatRupiah(nilai.value);
+  });
+  ["aset-nama", "aset-nilai"].forEach((id) =>
+    document.getElementById(id).addEventListener("keydown", (e) => {
+      if (e.key === "Enter") simpanAset();
+    })
   );
-  const debt = parseFloat(debtRaw) || 0;
-  const rawValue = this.value.replace(/\./g, "");
-  const value = parseFloat(rawValue) || 0;
-  const maxWill = (wealth - tajhiz - debt) / 3;
-  if (value < 0) {
-    this.value = "";
-    showAlert("Nilai wasiat tidak boleh negatif", "error");
-  } else if (value > maxWill) {
-    showAlert(
-      `Wasiat maksimal 1/3 harta bersih (Rp ${Math.round(
-        Math.max(0, maxWill)
-      ).toLocaleString()})`,
-      "warning"
-    );
-  }
-  this.value = formatRupiah(this.value);
+  document.getElementById("aset-simpan").addEventListener("click", simpanAset);
+  document.getElementById("aset-batal").addEventListener("click", batalUbahAset);
+  document.getElementById("aset-daftar").addEventListener("click", (e) => {
+    const tombol = e.target.closest("button[data-aset]");
+    if (!tombol) return;
+    const index = Number(tombol.dataset.aset);
+    if (tombol.dataset.aksi === "ubah") ubahAset(index);
+    else hapusAset(index);
+  });
+}
+
+const namaAset = (a) => a.nama || Harta.JENIS_ASET[a.jenis];
+
+function simpanAset() {
+  const isi = (id) => document.getElementById(id).value;
+  const [aset] = Harta.normalisasiAset([
+    { jenis: isi("aset-jenis"), nama: isi("aset-nama"), nilai: isi("aset-nilai"), milik: isi("aset-milik") },
+  ]);
+  if (!aset) return showAlert("Masukkan nilai aset yang valid", "error");
+  if (asetDiubah < 0 && appData.aset.length >= Harta.MAKS_ASET)
+    return showAlert(`Maksimal ${Harta.MAKS_ASET} aset`, "error");
+
+  const gantiTotal = !appData.aset.length && Harta.angka(isi("total-wealth")) > 0;
+  if (asetDiubah >= 0) appData.aset[asetDiubah] = aset;
+  else appData.aset.push(aset);
+  batalUbahAset();
+  perbaruiAset();
+  saveToLocalStorage();
+  if (gantiTotal) showAlert("Total harta sekarang dihitung dari rincian aset", "info");
+  document.getElementById("aset-nama").focus();
+}
+
+function ubahAset(index) {
+  const aset = appData.aset[index];
+  asetDiubah = index;
+  document.getElementById("aset-jenis").value = aset.jenis;
+  document.getElementById("aset-nama").value = aset.nama;
+  document.getElementById("aset-nilai").value = formatRupiah(String(aset.nilai));
+  document.getElementById("aset-milik").value = aset.milik;
+  document.getElementById("aset-simpan").textContent = "Simpan perubahan";
+  document.getElementById("aset-batal").hidden = false;
+  document.getElementById("aset-nama").focus();
+}
+
+function batalUbahAset() {
+  asetDiubah = -1;
+  ["aset-nama", "aset-nilai"].forEach((id) => {
+    document.getElementById(id).value = "";
+  });
+  document.getElementById("aset-simpan").textContent = "Tambah aset";
+  document.getElementById("aset-batal").hidden = true;
+}
+
+function hapusAset(index) {
+  const [aset] = appData.aset.splice(index, 1);
+  batalUbahAset();
+  if (!appData.aset.length)
+    ["total-wealth", "harta-bersama"].forEach((id) => {
+      document.getElementById(id).value = "";
+    });
+  perbaruiAset();
+  saveToLocalStorage();
+  showAlert(`${esc(namaAset(aset))} dihapus dari rincian`, "info");
+}
+
+// Selama ada rincian, total dan harta bersama mengikuti rincian dan tidak bisa diketik
+function perbaruiAset() {
+  const ada = appData.aset.length > 0;
+  const jumlah = Harta.jumlahAset(appData.aset);
+  [
+    ["total-wealth", jumlah.total],
+    ["harta-bersama", jumlah.bersama],
+  ].forEach(([id, nilai]) => {
+    const input = document.getElementById(id);
+    input.readOnly = ada;
+    if (ada) input.value = nilai ? formatRupiah(String(nilai)) : "";
+  });
+  document.getElementById("aset-info").hidden = !ada;
+  if (ada) document.getElementById("rincian-aset").open = true;
+  document.getElementById("aset-daftar").innerHTML = appData.aset
+    .map(
+      (a, i) => `<li class="heir-item">
+        <div>
+          <strong>${esc(namaAset(a))}</strong>
+          <span class="rincian">${a.nama ? Harta.JENIS_ASET[a.jenis] + " &middot; " : ""}${Harta.KEPEMILIKAN[a.milik]}</span>
+          <span>${rupiah(a.nilai)}</span>
+        </div>
+        <div class="aset-aksi">
+          <button type="button" class="btn-ubah" data-aset="${i}" data-aksi="ubah" aria-label="Ubah ${esc(namaAset(a))}">Ubah</button>
+          <button type="button" class="btn-remove" data-aset="${i}" data-aksi="hapus" aria-label="Hapus ${esc(namaAset(a))}">Hapus</button>
+        </div>
+      </li>`
+    )
+    .join("");
+  perbaruiGonoGini();
 }
 
 // ===== Hitung Waris =====
 function calculateInheritance({ ulang = false } = {}) {
-  const totalWealth =
-    parseFloat(
-      (document.getElementById("total-wealth").value || "").replace(/\./g, "")
-    ) || 0;
-  const tajhiz =
-    parseFloat(
-      (document.getElementById("tajhiz")?.value || "").replace(/\./g, "")
-    ) || 0;
-  const debt =
-    parseFloat(
-      (document.getElementById("debt").value || "").replace(/\./g, "")
-    ) || 0;
-  const will =
-    parseFloat(
-      (document.getElementById("will").value || "").replace(/\./g, "")
-    ) || 0;
-
-  if (totalWealth <= 0)
-    return showAlert(
-      "Silakan masukkan total harta warisan yang valid",
-      "error"
-    );
-  if (tajhiz < 0) return showAlert("Nilai pengurusan jenazah tidak valid", "error");
-  if (debt < 0) return showAlert("Nilai utang tidak valid", "error");
-  if (will < 0) return showAlert("Nilai wasiat tidak valid", "error");
-  const salah = Faraidh.periksa(appData.currentHeirs);
+  const harta = hitungHarta();
+  if (harta.kode === "total") return showAlert(harta.error, "error");
+  const salah = Faraidh.periksa(appData.currentHeirs) || harta.error;
   if (salah) return showAlert(salah, "error");
 
-  const availableWealth = totalWealth - tajhiz - debt;
-  if (availableWealth < 0)
-    return showAlert("Biaya pengurusan & utang melebihi total harta warisan!", "error");
-
-  const maxWill = availableWealth / 3;
-  if (will > maxWill)
-    return showAlert(
-      `Wasiat tidak boleh melebihi 1/3 harta bersih (maksimal Rp ${Math.round(
-        Math.max(0, maxWill)
-      ).toLocaleString()})`,
-      "error"
-    );
-
-  const netWealth = availableWealth - will;
-  if (netWealth <= 0)
-    return showAlert("Harta bersih setelah dikurangi tajhiz, utang & wasiat harus lebih dari 0", "error");
-
   updatePrintInfo();
-  calculateDistribution(netWealth);
+  calculateDistribution(harta.dibagi);
+  appData.hartaTerakhir = { ...harta, aset: appData.aset.map((a) => ({ ...a })) };
+  renderRingkasanHarta();
   const rc = document.getElementById("result-container");
   if (rc) rc.classList.add("active");
   if (ulang) {
@@ -659,6 +743,48 @@ function calculateDistribution(netWealth) {
   renderWarisChart(grafik);
 }
 
+// ===== Ringkasan Harta (layar, cetak, Excel) =====
+function tabelRingkasan(harta) {
+  return `<table class="ringkasan-table"><tbody>${Harta.ringkasan(harta)
+    .map(
+      ([label, nilai, jenis]) =>
+        `<tr class="ringkasan-${jenis}"><th scope="row">${label}</th><td>${jenis === "kurang" ? "- " : ""}${rupiah(nilai)}</td></tr>`
+    )
+    .join("")}</tbody></table>`;
+}
+
+// Pasangan menerima dari dua sumber yang berbeda, jadi dijelaskan terpisah
+function keteranganGonoGini(harta) {
+  if (!harta.bersama) return [];
+  const waris = appData.lastResult.baris.find((b) => b.nama === harta.pasangan)?.nominal || 0;
+  return [
+    `${harta.pasangan} menerima total ${rupiah(harta.bagianPasangan + waris)}: ${rupiah(harta.bagianPasangan)} dari harta bersama dan ${rupiah(waris)} dari warisan.`,
+    harta.persenPasangan === 50
+      ? "Harta bersama dibagi dua menurut Kompilasi Hukum Islam (KHI) Pasal 96. Ini pemisahan hak milik, bukan bagian dari warisan."
+      : `Bagian pasangan atas harta bersama diisi ${harta.persenPasangan}%. Menurut Kompilasi Hukum Islam (KHI) Pasal 96, bagiannya adalah separuh.`,
+  ];
+}
+
+function ringkasanHartaHTML() {
+  const harta = appData.hartaTerakhir;
+  const aset = harta.aset.length
+    ? `<table class="ringkasan-table"><thead><tr><th>Aset</th><th>Nilai</th></tr></thead><tbody>${harta.aset
+        .map(
+          (a) =>
+            `<tr><td>${esc(namaAset(a))}<small class="rincian">${a.nama ? Harta.JENIS_ASET[a.jenis] + " &middot; " : ""}${Harta.KEPEMILIKAN[a.milik]}</small></td><td>${rupiah(a.nilai)}</td></tr>`
+        )
+        .join("")}</tbody></table>`
+    : "";
+  return `<h4>Ringkasan Harta</h4>${aset}${tabelRingkasan(harta)}${keteranganGonoGini(harta)
+    .map((k) => `<p>${k}</p>`)
+    .join("")}`;
+}
+
+function renderRingkasanHarta() {
+  const box = document.getElementById("ringkasan-harta");
+  if (box) box.innerHTML = ringkasanHartaHTML();
+}
+
 function renderCatatan(catatan) {
   const box = document.getElementById("catatan-container");
   const list = document.getElementById("catatan-list");
@@ -710,7 +836,7 @@ function printReport() {
   }
 
   const title = "Laporan Pembagian Waris - Siwaris";
-  const preparedHTML = buildPrintHTML(title, reportEl.outerHTML + catatanHTML());
+  const preparedHTML = buildPrintHTML(title, ringkasanHartaHTML() + reportEl.outerHTML + catatanHTML());
 
   const isDarkTheme = document.body.classList.contains("dark-theme");
   if (isDarkTheme) document.body.classList.remove("dark-theme");
@@ -743,7 +869,7 @@ function exportToExcel() {
     return;
   }
 
-  let html = table.outerHTML + catatanHTML();
+  let html = ringkasanHartaHTML() + "<br>" + table.outerHTML + catatanHTML();
   let blob = new Blob([
     '\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"/><style>table{border-collapse:collapse;width:100%;} th,td{border:1px solid #ddd;padding:8px;text-align:left;} th{background-color:#0056b3;color:white;}</style></head><body>' +
     html +
@@ -825,32 +951,35 @@ function exportToPDF() {
     doc.setFont("helvetica", "bold");
     doc.text(`Mazhab: ${appData.lastResult.namaMazhab}`, 196, 32, { align: "right" });
 
-    // Ringkasan Harta Pewaris
-    const totalWealth = document.getElementById("total-wealth")?.value || "0";
-    const tajhiz = document.getElementById("tajhiz")?.value || "0";
-    const debt = document.getElementById("debt")?.value || "0";
-    const will = document.getElementById("will")?.value || "0";
-    const netDistribution = document.getElementById("total-distribution")?.textContent || "Rp 0";
-
-    doc.setDrawColor(210, 220, 230);
-    doc.setFillColor(248, 250, 252);
-    doc.roundedRect(14, 42, 182, 24, 2, 2, "FD");
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
-    doc.setTextColor(30, 41, 59);
-    doc.text("Ringkasan Harta Pewaris:", 18, 48);
-
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(71, 85, 105);
-    doc.text(`Total Harta : Rp ${totalWealth}`, 18, 54);
-    doc.text(`Biaya Jenazah : Rp ${tajhiz}`, 18, 60);
-    doc.text(`Utang : Rp ${debt}`, 100, 54);
-    doc.text(`Wasiat : Rp ${will}`, 100, 60);
-
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(0, 86, 179);
-    doc.text(`Total Bersih Dibagi: ${netDistribution}`, 18, 65);
+    // Ringkasan harta: rincian aset (jika ada), lalu pengurangan sampai harta yang dibagi
+    const harta = appData.hartaTerakhir;
+    const netDistribution = rupiah(harta.dibagi);
+    const gayaTabel = { theme: "grid", styles: { fontSize: 8.5, textColor: [50, 50, 50] }, headStyles: { fillColor: [71, 85, 105], textColor: [255, 255, 255] } };
+    let mulai = 43;
+    if (harta.aset.length) {
+      doc.autoTable({
+        ...gayaTabel,
+        startY: mulai,
+        head: [["Aset", "Jenis", "Kepemilikan", "Nilai (Rp)"]],
+        body: harta.aset.map((a) => [namaAset(a), Harta.JENIS_ASET[a.jenis], Harta.KEPEMILIKAN[a.milik], rupiah(a.nilai)]),
+        columnStyles: { 3: { halign: "right", cellWidth: 40 } }
+      });
+      mulai = doc.lastAutoTable.finalY + 4;
+    }
+    const barisHarta = Harta.ringkasan(harta);
+    doc.autoTable({
+      ...gayaTabel,
+      startY: mulai,
+      head: [["Ringkasan harta", "Nominal (Rp)"]],
+      body: barisHarta.map(([label, nilai, jenis]) => [label, (jenis === "kurang" ? "- " : "") + rupiah(nilai)]),
+      columnStyles: { 1: { halign: "right", cellWidth: 50 } },
+      didParseCell: (data) => {
+        if (data.section === "body" && barisHarta[data.row.index][2] === "jumlah") {
+          data.cell.styles.fontStyle = "bold";
+          data.cell.styles.fillColor = [240, 244, 250];
+        }
+      }
+    });
 
     // Siapkan data baris tabel
     const hasil = appData.lastResult;
@@ -883,7 +1012,7 @@ function exportToPDF() {
     ]);
 
     doc.autoTable({
-      startY: 71,
+      startY: doc.lastAutoTable.finalY + 6,
       head: [["No", "Ahli Waris", "Jumlah", "Bagian", "Persentase", "Nominal (Rp)"]],
       body: rows,
       theme: "grid",
@@ -906,7 +1035,7 @@ function exportToPDF() {
         5: { halign: "right", cellWidth: 36 }
       },
       didParseCell: function(data) {
-        if (data.row.index === rows.length - 1) {
+        if (data.section === "body" && data.row.index === rows.length - 1) {
           data.cell.styles.fontStyle = "bold";
           data.cell.styles.fillColor = [240, 244, 250];
         }
@@ -927,6 +1056,7 @@ function exportToPDF() {
       doc.text(baris, 14, y);
       y += baris.length * 4 + 1.5;
     };
+    keteranganGonoGini(harta).forEach((k) => tulis(`- ${k}`, "normal"));
     hasil.catatan.forEach((c) => tulis(`- ${c}`, "normal"));
     tulis(
       `Perhitungan mengikuti fikih mazhab ${hasil.namaMazhab}. Putusan Pengadilan Agama di Indonesia mengacu pada Kompilasi Hukum Islam (KHI) yang pada beberapa kasus berbeda. Untuk kasus bersengketa atau kompleks, konsultasikan kepada ahli faraidh atau Pengadilan Agama.`,
@@ -943,24 +1073,13 @@ function exportToPDF() {
 
 // ===== Berbagi Hasil Perhitungan (Share Link) =====
 function shareCalculation() {
-  const totalWealth = (document.getElementById("total-wealth")?.value || "").replace(/\./g, "");
-  const tajhiz = (document.getElementById("tajhiz")?.value || "").replace(/\./g, "");
-  const debt = (document.getElementById("debt")?.value || "").replace(/\./g, "");
-  const will = (document.getElementById("will")?.value || "").replace(/\./g, "");
-
-  if (!totalWealth || appData.currentHeirs.length === 0) {
+  const harta = dataHarta();
+  if (!harta.totalWealth || appData.currentHeirs.length === 0) {
     showAlert("Lakukan perhitungan waris terlebih dahulu sebelum membagikan", "warning");
     return;
   }
 
-  const payload = {
-    totalWealth,
-    tajhiz,
-    debt,
-    will,
-    mazhab: appData.mazhab,
-    heirs: appData.currentHeirs
-  };
+  const payload = { ...harta, mazhab: appData.mazhab, heirs: appData.currentHeirs };
 
   const shareUrl = `${window.location.origin}${window.location.pathname}#calc=${encodeURIComponent(JSON.stringify(payload))}`;
 
@@ -997,12 +1116,7 @@ function checkSharedUrl() {
     const jsonStr = decodeURIComponent(hash.split("calc=")[1]);
     const data = JSON.parse(jsonStr);
     if (data) {
-      // Semua kolom diisi ulang supaya angka lama di form tidak tercampur
-      const isian = { "total-wealth": data.totalWealth, tajhiz: data.tajhiz, debt: data.debt, will: data.will };
-      Object.entries(isian).forEach(([id, nilai]) => {
-        const el = document.getElementById(id);
-        if (el) el.value = formatRupiah(String(nilai ?? ""));
-      });
+      isiHarta(data);
       setMazhab(data.mazhab);
       const dariVersiLama = loadHeirs(data.heirs);
 
@@ -1259,10 +1373,7 @@ function resetCalculator() {
       "Apakah Anda yakin ingin menghapus semua data dan memulai perhitungan baru?"
     )
   ) {
-    ["total-wealth", "tajhiz", "debt", "will"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.value = "";
-    });
+    isiHarta({});
     const hc = document.getElementById("heir-count");
     if (hc) hc.value = "1";
     appData.currentHeirs = [];
@@ -1271,6 +1382,7 @@ function resetCalculator() {
     if (rc) rc.classList.remove("active");
 
     appData.lastResult = null;
+    appData.hartaTerakhir = null;
 
     ["mahjub-container", "catatan-container", "perbandingan-container", "chart-wrapper"].forEach((id) => {
       const el = document.getElementById(id);
@@ -1384,6 +1496,7 @@ function getAlertIcon(type) {
 function saveToLocalStorage() {
   const data = {
     currentHeirs: appData.currentHeirs,
+    harta: dataHarta(),
     mazhab: appData.mazhab,
     calculations: appData.calculations,
     lastSection: document.querySelector(".section.active")?.id || "home",
@@ -1397,6 +1510,7 @@ function loadFromLocalStorage() {
     try {
       const data = JSON.parse(saved);
       setMazhab(data.mazhab);
+      isiHarta(data.harta || {});
       if (loadHeirs(data.currentHeirs)) showAlert(PESAN_DATA_LAMA, "warning");
       appData.calculations = data.calculations || 0;
       if (data.theme) appData.theme = data.theme;

@@ -1786,3 +1786,331 @@ body.dark-theme .perbandingan-table tr.berbeda > * {
   text-align: left;
   min-width: 150px;
 }
+
+/* ===== Rincian aset dan gono-gini ===== */
+[hidden] {
+  display: none !important;
+}
+
+input[readonly] {
+  background-color: #eef2f6;
+  cursor: default;
+}
+
+.rincian-aset summary {
+  cursor: pointer;
+  color: var(--primary);
+  font-weight: 600;
+  padding: 0.4rem 0;
+}
+
+.aset-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.aset-tombol {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.aset-tombol .btn-add {
+  padding: 0.7rem 1.25rem;
+}
+
+.aset-daftar {
+  list-style: none;
+  margin-top: 1rem;
+}
+
+.aset-daftar .heir-item {
+  gap: 0.75rem;
+}
+
+.aset-daftar .heir-item > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.aset-aksi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.btn-ubah {
+  background: transparent;
+  color: var(--primary);
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  padding: 0.3rem 0.8rem;
+  cursor: pointer;
+}
+
+.btn-ubah:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.gono-gini {
+  border: 1px solid #cfdcea;
+  border-radius: var(--radius);
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.gono-gini .form-group {
+  margin-bottom: 1rem;
+}
+
+.gono-gini-info {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.ringkasan-harta {
+  background: white;
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow);
+  overflow-x: auto;
+}
+
+.ringkasan-harta h4,
+.tanya-dialog h3,
+.tanya-dialog h4 {
+  color: var(--primary);
+}
+
+.ringkasan-harta p {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  margin-top: 0.6rem;
+}
+
+.ringkasan-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin-top: 0.6rem;
+}
+
+.ringkasan-table th,
+.ringkasan-table td {
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid #dde3ea;
+  text-align: left;
+  font-weight: 400;
+}
+
+.ringkasan-table thead th,
+.ringkasan-table .ringkasan-jumlah > * {
+  font-weight: 700;
+}
+
+.ringkasan-table th:last-child,
+.ringkasan-table td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* ===== Tanya jawab bertahap ===== */
+.tanya-ajakan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border: 1px solid #cfdcea;
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.tanya-ajakan p {
+  font-size: 0.9rem;
+}
+
+.tanya-dialog {
+  width: min(560px, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: 1.5rem;
+  border: none;
+  border-radius: var(--radius);
+  background: white;
+  color: var(--text);
+  overflow-y: auto;
+}
+
+.tanya-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.tanya-atas,
+.tanya-bawah {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.tanya-atas {
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.tanya-tutup {
+  width: 44px;
+  height: 44px;
+  margin: -0.5rem -0.5rem 0 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.tanya-dialog progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--primary);
+  margin-bottom: 1rem;
+}
+
+.tanya-keterangan {
+  font-size: 0.9rem;
+  margin-top: 0.3rem;
+}
+
+#tanya-isi {
+  margin-top: 1.25rem;
+}
+
+#tanya-isi h4 {
+  margin-top: 1rem;
+}
+
+#tanya-isi ul {
+  padding-left: 1.2rem;
+}
+
+.tanya-jumlah {
+  display: grid;
+  grid-template-columns: 48px 90px 48px;
+  gap: 0.5rem;
+}
+
+.tanya-jumlah input {
+  text-align: center;
+}
+
+.tanya-jumlah button {
+  min-height: 48px;
+  border: 1px solid #b9c6d4;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.tanya-pilihan {
+  border: none;
+}
+
+.tanya-pilihan legend {
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+
+.tanya-pilihan > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.tanya-pilihan label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #b9c6d4;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.tanya-pilihan label:has(:checked) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.tanya-pilihan input {
+  width: auto;
+}
+
+.tanya-galat {
+  min-height: 1.5em;
+  color: #b3261e;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.tanya-bawah {
+  margin-top: 0.75rem;
+}
+
+.tanya-bawah .btn-ubah {
+  min-height: 44px;
+}
+
+#tanya-ulang {
+  margin-right: auto;
+  border-color: transparent;
+  padding-left: 0;
+}
+
+body.dark-theme input[readonly] {
+  background-color: #2f2f2f;
+}
+
+body.dark-theme .ringkasan-harta,
+body.dark-theme .tanya-dialog {
+  background: #252525;
+}
+
+body.dark-theme .rincian-aset summary,
+body.dark-theme .btn-ubah,
+body.dark-theme .ringkasan-harta h4,
+body.dark-theme .tanya-dialog h3,
+body.dark-theme .tanya-dialog h4 {
+  color: var(--secondary);
+}
+
+body.dark-theme .ringkasan-table th,
+body.dark-theme .ringkasan-table td,
+body.dark-theme .gono-gini,
+body.dark-theme .tanya-ajakan {
+  border-color: #444;
+}
+
+body.dark-theme .form-help {
+  color: #a8b3c0;
+}
+
+body.dark-theme .tanya-pilihan label:has(:checked) {
+  border-color: var(--secondary);
+  box-shadow: inset 0 0 0 1px var(--secondary);
+}
+
+body.dark-theme .tanya-galat {
+  color: #ff9d94;
+}
+
+.ringkasan-table th:first-child,
+.ringkasan-table td:first-child {
+  overflow-wrap: anywhere;
+}

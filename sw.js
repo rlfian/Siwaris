@@ -1,10 +1,13 @@
-const CACHE_NAME = "siwaris-cache-v2";
+const CACHE_NAME = "siwaris-cache-v3";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=2",
-  "./faraidh.js?v=2",
-  "./script.js?v=2",
+  "./style.css?v=3",
+  "./faraidh.js?v=3",
+  "./harta.js?v=3",
+  "./tanya.js?v=3",
+  "./script.js?v=3",
+  "./tanya-ui.js?v=3",
   "./manifest.json",
   "./timbangan.png",
   "./timbangan2.png",

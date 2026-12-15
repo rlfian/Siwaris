@@ -51,6 +51,12 @@ Selain kalkulator waris, aplikasi ini juga menyediakan edukasi dalil Al-Qur'an (
 
 **Belum didukung:** keponakan, paman, sepupu, *dzawil arham*, penghalang waris selain hijab (misalnya beda agama), *munasakhat*, dan aturan khusus Kompilasi Hukum Islam (KHI).
 
+#### Harta sebelum dibagi
+- **Harta Bersama (Gono-gini):** Utang bersama dan hak pasangan (bawaan 50%, KHI Pasal 96) dipisahkan sebelum warisan dihitung. Belum mendukung pewaris dengan lebih dari satu istri.
+- **Rincian Aset:** Rumah, tanah, emas, tabungan, dan lainnya dicatat satu per satu beserta kepemilikannya; totalnya dijumlahkan otomatis.
+- **Tanya Jawab Bertahap:** Pertanyaan menyesuaikan jawaban sebelumnya. Kerabat dilewati hanya jika tidak memengaruhi hasil di keempat mazhab.
+- **Penyimpanan:** Data form disimpan di browser perangkat pengguna (*localStorage*), tidak dikirim ke server.
+
 ### 2. 🛡️ Deteksi Ahli Waris Terhalang (*Mahjub / Hijab Hirman*)
 - Ahli waris yang terhalang tetap ditampilkan bersama penyebabnya, sesuai mazhab yang dipilih.
 
@@ -103,6 +109,9 @@ Siwaris/
 ├── index.html              # Antarmuka utama aplikasi
 ├── style.css               # Gaya tampilan (responsif, dark mode, cetak)
 ├── faraidh.js              # Mesin perhitungan waris 4 mazhab (tanpa DOM)
+├── harta.js                # Rincian aset, gono-gini, utang, dan wasiat (tanpa DOM)
+├── tanya.js                # Urutan pertanyaan tanya jawab (tanpa DOM)
+├── tanya-ui.js             # Tampilan tanya jawab
 ├── script.js               # Tampilan, chart, PDF, & interaktivitas
 ├── tests/                  # Uji otomatis mesin waris (jalankan: node --test)
 ├── manifest.json           # Konfigurasi instalasi PWA

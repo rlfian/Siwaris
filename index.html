@@ -19,7 +19,7 @@
       rel="stylesheet"
       href="https://use.fontawesome.com/releases/v6.4.2/css/all.css"
     />
-    <link rel="stylesheet" href="style.css?v=2" />
+    <link rel="stylesheet" href="style.css?v=3" />
   </head>
   <body>
     <a href="#calculator" class="skip-link">Lewati ke Kalkulator Utama</a>
@@ -327,6 +327,16 @@
       <section id="calculator" class="section">
         <h2>Perhitungan Waris Islam</h2>
 
+        <div class="tanya-ajakan">
+          <div>
+            <strong>Belum tahu siapa saja ahli warisnya?</strong>
+            <p>Jawab pertanyaan singkat satu per satu, lalu hasilnya langsung dihitung.</p>
+          </div>
+          <button type="button" class="btn" id="tanya-buka">
+            <i class="fas fa-comments"></i> Mulai Tanya Jawab
+          </button>
+        </div>
+
         <div class="calculator-grid">
           <div class="calculator-form">
             <div class="card">
@@ -346,15 +356,87 @@
               </div>
 
               <div class="form-group">
-                <label for="total-wealth">Total Harta Warisan (Rp)</label>
+                <label for="total-wealth">Total Harta (Rp)</label>
                 <input
                   type="text"
                   id="total-wealth"
-                  placeholder="Masukkan jumlah total harta warisan"
+                  inputmode="numeric"
+                  placeholder="Masukkan jumlah total harta"
                 />
                 <small class="form-help"
-                  >Total seluruh harta yang ditinggalkan pewaris</small
+                  >Semua harta milik pewaris, termasuk seluruh harta bersama
+                  dengan pasangan</small
                 >
+                <small class="form-help" id="aset-info" hidden
+                  ><strong>Dihitung otomatis dari rincian aset di bawah.</strong></small
+                >
+              </div>
+
+              <details class="form-group rincian-aset" id="rincian-aset">
+                <summary>Rinci per aset (opsional)</summary>
+                <div class="aset-form">
+                  <div>
+                    <label for="aset-jenis">Jenis aset</label>
+                    <select id="aset-jenis"></select>
+                  </div>
+                  <div>
+                    <label for="aset-nama">Keterangan (opsional)</label>
+                    <input type="text" id="aset-nama" maxlength="60" autocomplete="off" placeholder="Misalnya rumah di Bogor" />
+                  </div>
+                  <div>
+                    <label for="aset-nilai">Perkiraan nilai (Rp)</label>
+                    <input type="text" id="aset-nilai" inputmode="numeric" autocomplete="off" />
+                  </div>
+                  <div>
+                    <label for="aset-milik">Kepemilikan</label>
+                    <select id="aset-milik"></select>
+                  </div>
+                  <div class="aset-tombol">
+                    <button type="button" class="btn-add" id="aset-simpan">Tambah aset</button>
+                    <button type="button" class="btn-ubah" id="aset-batal" hidden>Batal</button>
+                  </div>
+                </div>
+                <ul class="aset-daftar" id="aset-daftar"></ul>
+              </details>
+
+              <div class="form-group">
+                <label for="harta-bersama">Termasuk Harta Bersama / Gono-gini (Rp)</label>
+                <input
+                  type="text"
+                  id="harta-bersama"
+                  inputmode="numeric"
+                  placeholder="Bagian dari total harta di atas"
+                />
+                <small class="form-help"
+                  >Harta yang diperoleh selama menikah, atas nama siapa pun.
+                  Tidak termasuk warisan, hibah, dan harta sebelum menikah.
+                  *kosongkan jika tidak ada</small
+                >
+              </div>
+
+              <div class="gono-gini" id="gono-gini" hidden>
+                <div class="form-group">
+                  <label for="utang-bersama">Utang Bersama (Rp)</label>
+                  <input
+                    type="text"
+                    id="utang-bersama"
+                    inputmode="numeric"
+                    placeholder="Misalnya sisa KPR atau cicilan keluarga"
+                  />
+                  <small class="form-help"
+                    >Dikurangkan dari harta bersama sebelum dibagi dengan
+                    pasangan</small
+                  >
+                </div>
+                <div class="form-group">
+                  <label for="persen-pasangan">Bagian Pasangan (%)</label>
+                  <input type="number" id="persen-pasangan" min="0" max="100" step="1" value="50" />
+                  <small class="form-help"
+                    >Umumnya 50% (KHI Pasal 96). Ubah hanya jika ada perjanjian
+                    perkawinan atau putusan pengadilan</small
+                  >
+                </div>
+                <p class="gono-gini-info" id="gono-gini-info" aria-live="polite"></p>
               </div>
 
               <div class="form-group">
@@ -377,7 +459,7 @@
                   placeholder="Masukkan jumlah utang yang harus dibayar"
                 />
                 <small class="form-help"
-                  >(Utang yang harus dilunasi dari harta warisan)*kosongkan jika
+                  >(Utang pribadi pewaris, di luar utang bersama)*kosongkan jika
                   tidak ada</small
                 >
               </div>
@@ -473,6 +555,8 @@
                   </div>
                 </div>
               </div>
+
+              <div class="ringkasan-harta" id="ringkasan-harta"></div>
 
               <div class="excel-table-container">
                 <table class="excel-table">
@@ -578,9 +662,14 @@
               <div class="step-content">
                 <h4>Masukkan Data Pewaris</h4>
                 <p>
-                  Pilih mazhab, lalu isi total harta warisan, utang yang harus dibayar, dan wasiat
-                  (jika ada). Wasiat maksimal 1/3 dari harta bersih setelah
-                  dikurangi utang.
+                  Pilih mazhab, lalu isi total harta atau rinci per aset. Jika
+                  ada harta bersama dengan pasangan (gono-gini), bagian pasangan
+                  dipisahkan dulu. Isi juga biaya jenazah, utang, dan wasiat bila
+                  ada. Wasiat maksimal 1/3 dari harta setelah dikurangi utang.
+                </p>
+                <p>
+                  Belum yakin harus mengisi apa? Pakai tombol "Mulai Tanya
+                  Jawab" di halaman perhitungan.
                 </p>
               </div>
             </div>
@@ -882,11 +971,34 @@
     </footer>
 
     <!-- Library jsPDF untuk export PDF langsung -->
+    <!-- Tanya jawab bertahap -->
+    <dialog class="tanya-dialog" id="tanya-dialog" aria-labelledby="tanya-judul">
+      <form id="tanya-form" novalidate>
+        <div class="tanya-atas">
+          <span id="tanya-langkah"></span>
+          <button type="button" class="tanya-tutup" id="tanya-tutup" aria-label="Tutup tanya jawab">&times;</button>
+        </div>
+        <progress id="tanya-progres" aria-label="Kemajuan"></progress>
+        <h3 id="tanya-judul"></h3>
+        <p class="tanya-keterangan" id="tanya-keterangan"></p>
+        <div id="tanya-isi"></div>
+        <p class="tanya-galat" id="tanya-galat" role="alert"></p>
+        <div class="tanya-bawah">
+          <button type="button" class="btn-ubah" id="tanya-ulang">Ulangi</button>
+          <button type="button" class="btn-ubah" id="tanya-kembali">Kembali</button>
+          <button type="submit" class="btn" id="tanya-lanjut">Lanjut</button>
+        </div>
+      </form>
+    </dialog>
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <!-- Library Chart.js untuk visualisasi diagram waris -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-    <script src="faraidh.js?v=2"></script>
-    <script src="script.js?v=2"></script>
+    <script src="faraidh.js?v=3"></script>
+    <script src="harta.js?v=3"></script>
+    <script src="tanya.js?v=3"></script>
+    <script src="script.js?v=3"></script>
+    <script src="tanya-ui.js?v=3"></script>
   </body>
 </html>
