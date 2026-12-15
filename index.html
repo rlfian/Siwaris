@@ -19,7 +19,7 @@
       rel="stylesheet"
       href="https://use.fontawesome.com/releases/v6.4.2/css/all.css"
     />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=2" />
   </head>
   <body>
     <a href="#calculator" class="skip-link">Lewati ke Kalkulator Utama</a>
@@ -176,15 +176,7 @@
         <div class="quick-stats">
           <div class="stat-item">
             <span class="stat-number" id="stat-calculations">0</span>
-            <span class="stat-label">Perhitungan Dilakukan</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-number" id="stat-users">1,650</span>
-            <span class="stat-label">Pengguna Terbantu</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-number" id="stat-accuracy">90%</span>
-            <span class="stat-label">Akurasi Perhitungan</span>
+            <span class="stat-label">Perhitungan di Perangkat Ini</span>
           </div>
         </div>
       </section>
@@ -340,6 +332,20 @@
             <div class="card">
               <h3><i class="fas fa-calculator"></i> Data Pewaris</h3>
               <div class="form-group">
+                <label for="mazhab">Mazhab Fikih</label>
+                <select id="mazhab">
+                  <option value="syafii">Syafi'i</option>
+                  <option value="hanafi">Hanafi</option>
+                  <option value="maliki">Maliki</option>
+                  <option value="hanbali">Hanbali</option>
+                </select>
+                <small class="form-help"
+                  >Dasar perhitungan. Perbandingan keempat mazhab ditampilkan di
+                  bawah hasil.</small
+                >
+              </div>
+
+              <div class="form-group">
                 <label for="total-wealth">Total Harta Warisan (Rp)</label>
                 <input
                   type="text"
@@ -396,18 +402,30 @@
                 <label for="heir-type">Jenis Ahli Waris</label>
                 <select id="heir-type">
                   <option value="">Pilih jenis ahli waris</option>
-                  <option value="suami">Suami</option>
-                  <option value="istri">Istri</option>
-                  <option value="anak-laki">Anak Laki-laki</option>
-                  <option value="anak-perempuan">Anak Perempuan</option>
-                  <option value="cucu-laki">Cucu Laki-laki</option>
-                  <option value="cucu-perempuan">Cucu Perempuan</option>
-                  <option value="ayah">Ayah</option>
-                  <option value="ibu">Ibu</option>
-                  <option value="kakek">Kakek</option>
-                  <option value="nenek">Nenek</option>
-                  <option value="saudara-laki">Saudara Laki-laki</option>
-                  <option value="saudara-perempuan">Saudara Perempuan</option>
+                  <optgroup label="Pasangan">
+                    <option value="suami">Suami</option>
+                    <option value="istri">Istri</option>
+                  </optgroup>
+                  <optgroup label="Keturunan">
+                    <option value="anak-laki">Anak Laki-laki</option>
+                    <option value="anak-perempuan">Anak Perempuan</option>
+                    <option value="cucu-laki">Cucu Laki-laki (dari anak laki-laki)</option>
+                    <option value="cucu-perempuan">Cucu Perempuan (dari anak laki-laki)</option>
+                  </optgroup>
+                  <optgroup label="Orang tua dan kakek-nenek">
+                    <option value="ayah">Ayah</option>
+                    <option value="ibu">Ibu</option>
+                    <option value="kakek">Kakek (ayah dari ayah)</option>
+                    <option value="nenek-ibu">Nenek (ibu dari ibu)</option>
+                    <option value="nenek-ayah">Nenek (ibu dari ayah)</option>
+                  </optgroup>
+                  <optgroup label="Saudara">
+                    <option value="saudara-laki-kandung">Saudara Laki-laki Kandung</option>
+                    <option value="saudara-perempuan-kandung">Saudara Perempuan Kandung</option>
+                    <option value="saudara-laki-seayah">Saudara Laki-laki Seayah</option>
+                    <option value="saudara-perempuan-seayah">Saudara Perempuan Seayah</option>
+                    <option value="saudara-seibu">Saudara Seibu (lk/pr)</option>
+                  </optgroup>
                 </select>
               </div>
 
@@ -458,6 +476,7 @@
 
               <div class="excel-table-container">
                 <table class="excel-table">
+                  <caption id="hasil-mazhab"></caption>
                   <thead>
                     <tr>
                       <th>No</th>
@@ -488,13 +507,30 @@
                 </table>
               </div>
 
+              <!-- Catatan fikih sesuai mazhab yang dipilih -->
+              <div class="catatan-box" id="catatan-container" style="display: none;">
+                <h4><i class="fas fa-circle-info"></i> Catatan Mazhab</h4>
+                <ul id="catatan-list"></ul>
+              </div>
+
+              <!-- Perbandingan 4 Mazhab -->
+              <div class="perbandingan-box" id="perbandingan-container" style="display: none;">
+                <h4><i class="fas fa-scale-balanced"></i> Perbandingan 4 Mazhab</h4>
+                <div id="perbandingan-isi"></div>
+                <p class="perbandingan-ket">
+                  Putusan Pengadilan Agama di Indonesia mengacu pada Kompilasi
+                  Hukum Islam (KHI), yang pada beberapa kasus berbeda dari fikih
+                  keempat mazhab.
+                </p>
+              </div>
+
               <!-- Keterangan Ahli Waris yang Terhalang (Mahjub) -->
               <div class="mahjub-box" id="mahjub-container" style="display: none;">
                 <div class="mahjub-title">
                   <i class="fas fa-shield-halved"></i>
                   <h4>Keterangan Ahli Waris yang Terhalang (Mahjub)</h4>
                 </div>
-                <p class="mahjub-desc">Berikut ahli waris yang gugur hak warisnya karena terhalang oleh ahli waris yang berderajat lebih dekat sesuai kaidah Faraidh:</p>
+                <p class="mahjub-desc">Berikut ahli waris yang terhalang oleh ahli waris lain menurut mazhab yang dipilih:</p>
                 <ul class="mahjub-list" id="mahjub-list"></ul>
               </div>
 
@@ -542,7 +578,7 @@
               <div class="step-content">
                 <h4>Masukkan Data Pewaris</h4>
                 <p>
-                  Isi total harta warisan, utang yang harus dibayar, dan wasiat
+                  Pilih mazhab, lalu isi total harta warisan, utang yang harus dibayar, dan wasiat
                   (jika ada). Wasiat maksimal 1/3 dari harta bersih setelah
                   dikurangi utang.
                 </p>
@@ -850,6 +886,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <!-- Library Chart.js untuk visualisasi diagram waris -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-    <script src="script.js"></script>
+    <script src="faraidh.js?v=2"></script>
+    <script src="script.js?v=2"></script>
   </body>
 </html>

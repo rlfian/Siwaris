@@ -1,9 +1,9 @@
 // ===== Data aplikasi =====
 const appData = {
   calculations: parseInt(localStorage.getItem("warisCalculations")) || 0,
-  users: parseInt(localStorage.getItem("warisUsers")) || 1247,
-  accuracy: 100,
   currentHeirs: [],
+  mazhab: "syafii",
+  lastResult: null,
   theme: "light",
 };
 
@@ -22,7 +22,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function initializeApp() {
   loadFromLocalStorage();
-  updateUserStats();
 }
 
 // ===== Event Listeners =====
@@ -35,7 +34,7 @@ function setupEventListeners() {
   if (addHeirBtn) addHeirBtn.addEventListener("click", addHeir);
 
   const calcBtn = document.getElementById("calculate-btn");
-  if (calcBtn) calcBtn.addEventListener("click", calculateInheritance);
+  if (calcBtn) calcBtn.addEventListener("click", () => calculateInheritance());
 
   const printBtn = document.getElementById("print-btn");
   if (printBtn) printBtn.addEventListener("click", printReport);
@@ -66,6 +65,9 @@ function setupEventListeners() {
 
   const wl = document.getElementById("will");
   if (wl) wl.addEventListener("input", validateWillInput);
+
+  const mazhabSelect = document.getElementById("mazhab");
+  if (mazhabSelect) mazhabSelect.addEventListener("change", changeMazhab);
 
   const themeToggle = document.getElementById("theme-toggle");
   if (themeToggle) themeToggle.addEventListener("click", toggleTheme);
@@ -240,28 +242,56 @@ function toggleTheme() {
   localStorage.setItem("warisTheme", appData.theme);
 }
 
+// ===== Mazhab =====
+function setMazhab(mazhab) {
+  appData.mazhab = Faraidh.normalisasiMazhab(mazhab);
+  const select = document.getElementById("mazhab");
+  if (select) select.value = appData.mazhab;
+}
+
+function changeMazhab() {
+  setMazhab(this.value);
+  saveToLocalStorage();
+  // Hasil yang sedang tampil langsung dihitung ulang dengan mazhab baru
+  if (appData.lastResult) calculateInheritance({ ulang: true });
+}
+
 // ===== Ahli Waris =====
+// Memuat ahli waris dari link atau penyimpanan browser; hanya data yang sah yang diterima
+function loadHeirs(heirs) {
+  const { heirs: bersih, dariVersiLama } = Faraidh.normalisasiAhliWaris(heirs);
+  appData.currentHeirs = bersih;
+  updateHeirList();
+  return dariVersiLama;
+}
+
+const PESAN_DATA_LAMA =
+  "Data dari versi lama: nenek dianggap dari pihak ibu dan saudara dianggap kandung. Periksa kembali daftar ahli waris.";
+
 function addHeir() {
   const heirType = document.getElementById("heir-type").value;
-  const heirCount = parseInt(document.getElementById("heir-count").value) || 1;
+  const heirCount = Number(document.getElementById("heir-count").value);
   if (!heirType) return showAlert("Silakan pilih jenis ahli waris", "error");
-  if (heirCount < 1) return showAlert("Jumlah ahli waris minimal 1", "error");
+  if (!Number.isInteger(heirCount) || heirCount < 1)
+    return showAlert("Jumlah ahli waris harus bilangan bulat minimal 1", "error");
 
-  const existingIndex = appData.currentHeirs.findIndex(
-    (h) => h.type === heirType
+  const sudahAda = appData.currentHeirs.find((h) => h.type === heirType);
+  const calon = sudahAda
+    ? appData.currentHeirs.map((h) =>
+        h === sudahAda ? { ...h, count: h.count + heirCount } : h
+      )
+    : [...appData.currentHeirs, { type: heirType, count: heirCount }];
+
+  const salah = Faraidh.periksa(calon);
+  if (salah) return showAlert(salah, "error");
+
+  appData.currentHeirs = calon;
+  showAlert(
+    sudahAda
+      ? `Jumlah ${getHeirName(heirType)} diperbarui menjadi ${sudahAda.count + heirCount} orang`
+      : `${getHeirName(heirType)} berhasil ditambahkan`,
+    "success"
   );
-  if (existingIndex !== -1) {
-    appData.currentHeirs[existingIndex].count += heirCount;
-    showAlert(
-      `Jumlah ${getHeirName(heirType)} diperbarui menjadi ${
-        appData.currentHeirs[existingIndex].count
-      } orang`,
-      "success"
-    );
-  } else {
-    appData.currentHeirs.push({ type: heirType, count: heirCount });
-    showAlert(`${getHeirName(heirType)} berhasil ditambahkan`, "success");
-  }
   updateHeirList();
   document.getElementById("heir-count").value = "1";
   saveToLocalStorage();
@@ -306,21 +336,7 @@ function updateHeirList() {
 }
 
 function getHeirName(type) {
-  const names = {
-    suami: "Suami",
-    istri: "Istri",
-    "anak-laki": "Anak Laki-laki",
-    "anak-perempuan": "Anak Perempuan",
-    "cucu-laki": "Cucu Laki-laki",
-    "cucu-perempuan": "Cucu Perempuan",
-    ayah: "Ayah",
-    ibu: "Ibu",
-    kakek: "Kakek",
-    nenek: "Nenek",
-    "saudara-laki": "Saudara Laki-laki",
-    "saudara-perempuan": "Saudara Perempuan",
-  };
-  return names[type] || "Ahli Waris";
+  return Faraidh.AHLI_WARIS[type]?.nama || "Ahli Waris";
 }
 
 // ===== Format Rupiah =====
@@ -402,7 +418,7 @@ function validateWillInput() {
 }
 
 // ===== Hitung Waris =====
-function calculateInheritance() {
+function calculateInheritance({ ulang = false } = {}) {
   const totalWealth =
     parseFloat(
       (document.getElementById("total-wealth").value || "").replace(/\./g, "")
@@ -428,8 +444,8 @@ function calculateInheritance() {
   if (tajhiz < 0) return showAlert("Nilai pengurusan jenazah tidak valid", "error");
   if (debt < 0) return showAlert("Nilai utang tidak valid", "error");
   if (will < 0) return showAlert("Nilai wasiat tidak valid", "error");
-  if (appData.currentHeirs.length === 0)
-    return showAlert("Silakan tambahkan ahli waris", "error");
+  const salah = Faraidh.periksa(appData.currentHeirs);
+  if (salah) return showAlert(salah, "error");
 
   const availableWealth = totalWealth - tajhiz - debt;
   if (availableWealth < 0)
@@ -452,6 +468,10 @@ function calculateInheritance() {
   calculateDistribution(netWealth);
   const rc = document.getElementById("result-container");
   if (rc) rc.classList.add("active");
+  if (ulang) {
+    showAlert(`Hasil dihitung ulang dengan mazhab ${Faraidh.MAZHAB[appData.mazhab]}`, "success");
+    return;
+  }
   updateCalculationStats();
   rc?.scrollIntoView({ behavior: "smooth" });
   saveToLocalStorage();
@@ -570,357 +590,127 @@ function updatePrintInfo() {
   if (pn) pn.textContent = reportNumber;
 }
 
-// ===== Distribusi Waris dengan hijab & fixed share cucu perempuan =====
+// ===== Tampilkan Hasil Pembagian (perhitungan ada di faraidh.js) =====
+const rupiah = (n) => "Rp " + Math.round(n || 0).toLocaleString("id-ID");
+const LABEL_SISA = "Sisa (kerabat lain / baitulmal)";
+
 function calculateDistribution(netWealth) {
   const heirResults = document.getElementById("heir-results");
   if (!heirResults) return;
-  heirResults.innerHTML = "";
 
-  const findType = (t) => appData.currentHeirs.find((h) => h.type === t);
-  const countType = (t) => findType(t)?.count || 0;
+  const hasil = Faraidh.bagikan(netWealth, appData.currentHeirs, appData.mazhab);
+  appData.lastResult = hasil;
 
-  const numHusband = countType("suami");
-  const numWife = countType("istri");
-  const numFather = countType("ayah");
-  const numMother = countType("ibu");
-  const maleChildren = countType("anak-laki");
-  const femaleChildren = countType("anak-perempuan");
-  const maleGrand = countType("cucu-laki");
-  const femaleGrand = countType("cucu-perempuan");
-  const numBrothers = countType("saudara-laki");
-  const numSisters = countType("saudara-perempuan");
-
-  const hasDescendants =
-    maleChildren + femaleChildren + maleGrand + femaleGrand > 0;
-  const hasChildren = maleChildren + femaleChildren > 0;
-
-  let results = [];
-  let fixedTotal = 0;
-
-  // Suami/Istri
-  if (numHusband > 0) {
-    const pct = hasDescendants ? 0.25 : 0.5;
-    const share = netWealth * pct;
-    results.push({
-      name: "Suami",
-      count: numHusband,
-      portion: pct === 0.25 ? "1/4" : "1/2",
-      pct: pct * 100,
-      amount: share,
-    });
-    fixedTotal += share;
-  }
-  if (numWife > 0) {
-    const pct = hasDescendants ? 0.125 : 0.25;
-    const share = netWealth * pct;
-    results.push({
-      name: "Istri",
-      count: numWife,
-      portion: pct === 0.125 ? "1/8 (dibagi)" : "1/4 (dibagi)",
-      pct: pct * 100,
-      amount: share,
-    });
-    fixedTotal += share;
-  }
-
-  // Ibu: 1/6 jika ada keturunan atau saudara >=2, selain itu 1/3
-  const siblingsCount = numBrothers + numSisters;
-  if (numMother > 0) {
-    const pct = hasDescendants || siblingsCount >= 2 ? 1 / 6 : 1 / 3;
-    const share = netWealth * pct;
-    results.push({
-      name: "Ibu",
-      count: numMother,
-      portion: pct === 1 / 6 ? "1/6" : "1/3",
-      pct: pct * 100,
-      amount: share,
-    });
-    fixedTotal += share;
-  }
-
-  // Ayah: jika ada keturunan → 1/6; jika tidak → ashabah
-  let fatherAsabah = false;
-  if (numFather > 0) {
-    if (hasDescendants) {
-      const share = netWealth * (1 / 6);
-      results.push({
-        name: "Ayah",
-        count: numFather,
-        portion: "1/6",
-        pct: 100 / 6,
-        amount: share,
-      });
-      fixedTotal += share;
-    } else {
-      fatherAsabah = true;
-    }
-  }
-
-  // Hitung sisa
-  let remainder = netWealth - fixedTotal;
-  if (remainder < 0) remainder = 0;
-
-  // Hijab: saudara gugur jika ada keturunan atau ayah
-  const siblingsBlocked = hasDescendants || numFather > 0;
-
-  // Distribusi keturunan
-  if (maleChildren > 0 || femaleChildren > 0) {
-    // Anak jadi ashabah: 2:1
-    const units = maleChildren * 2 + femaleChildren;
-    const perUnit = units > 0 ? remainder / units : 0;
-    if (maleChildren > 0) {
-      const amt = perUnit * 2 * maleChildren;
-      results.push({
-        name: "Anak Laki-laki",
-        count: maleChildren,
-        portion: "Ashabah (2:1)",
-        pct: (amt / netWealth) * 100,
-        amount: amt,
-      });
-    }
-    if (femaleChildren > 0) {
-      const amt = perUnit * femaleChildren;
-      results.push({
-        name: "Anak Perempuan",
-        count: femaleChildren,
-        portion: "Ashabah (1:2)",
-        pct: (amt / netWealth) * 100,
-        amount: amt,
-      });
-    }
-    remainder = 0;
-  } else if (maleGrand > 0) {
-    // Tidak ada anak, ada cucu laki-laki: cucu jadi ashabah (2:1 dengan cucu perempuan jika ada)
-    const units = maleGrand * 2 + femaleGrand;
-    const perUnit = units > 0 ? remainder / units : 0;
-    const amtGrandMale = perUnit * 2 * maleGrand;
-    results.push({
-      name: "Cucu Laki-laki",
-      count: maleGrand,
-      portion: "Ashabah (2:1)",
-      pct: (amtGrandMale / netWealth) * 100,
-      amount: amtGrandMale,
-    });
-    if (femaleGrand > 0) {
-      const amtGrandFemale = perUnit * femaleGrand;
-      results.push({
-        name: "Cucu Perempuan",
-        count: femaleGrand,
-        portion: "Ashabah (1:2)",
-        pct: (amtGrandFemale / netWealth) * 100,
-        amount: amtGrandFemale,
-      });
-    }
-    remainder = 0;
-  } else if (femaleGrand > 0) {
-    // Hanya cucu perempuan, tanpa anak/cucu laki-laki → fixed share 1/2 (satu orang) atau 2/3 (>=2)
-    let pct = femaleGrand === 1 ? 0.5 : 2 / 3;
-    let fixedShareGranddaughters = netWealth * pct;
-    if (fixedShareGranddaughters > remainder)
-      fixedShareGranddaughters = remainder;
-    results.push({
-      name: "Cucu Perempuan",
-      count: femaleGrand,
-      portion: femaleGrand === 1 ? "1/2" : "2/3",
-      pct: (fixedShareGranddaughters / netWealth) * 100,
-      amount: fixedShareGranddaughters,
-    });
-    remainder -= fixedShareGranddaughters;
-
-    // Sisa: jika ayah ada sebagai ashabah (dan tidak ada keturunan laki-laki), ayah ambil sisa; jika tidak, radd ke sharers (kecuali suami/istri)
-    if (remainder > 0) {
-      if (fatherAsabah && numFather > 0) {
-        results.push({
-          name: "Ayah",
-          count: numFather,
-          portion: "Ashabah (sisa)",
-          pct: (remainder / netWealth) * 100,
-          amount: remainder,
-        });
-        remainder = 0;
-      } else {
-        // Radd sederhana
-        remainder = distributeRadd(remainder, results, netWealth);
-      }
-    }
-  } else if (!siblingsBlocked && (numBrothers > 0 || numSisters > 0)) {
-    // Tidak ada keturunan/ayah → saudara jadi ashabah 2:1
-    const units = numBrothers * 2 + numSisters;
-    const perUnit = units > 0 ? remainder / units : 0;
-    if (numBrothers > 0) {
-      const amt = perUnit * 2 * numBrothers;
-      results.push({
-        name: "Saudara Laki-laki",
-        count: numBrothers,
-        portion: "Ashabah (2:1)",
-        pct: (amt / netWealth) * 100,
-        amount: amt,
-      });
-    }
-    if (numSisters > 0) {
-      const amt = perUnit * numSisters;
-      results.push({
-        name: "Saudara Perempuan",
-        count: numSisters,
-        portion: "Ashabah (1:2)",
-        pct: (amt / netWealth) * 100,
-        amount: amt,
-      });
-    }
-    remainder = 0;
-  }
-
-  // Deteksi Ahli Waris yang Terhalang (Mahjub / Hijab Hirman)
-  const mahjubList = [];
-  const numGrandfather = countType("kakek");
-  const numGrandmother = countType("nenek");
-
-  if (numGrandfather > 0 && numFather > 0) {
-    mahjubList.push({
-      name: "Kakek",
-      count: numGrandfather,
-      reason: "Terhalang mendapatkan warisan karena adanya Ayah kandung (Al-Hujub bil Ab)."
-    });
-  }
-  if (numGrandmother > 0 && numMother > 0) {
-    mahjubList.push({
-      name: "Nenek",
-      count: numGrandmother,
-      reason: "Terhalang mendapatkan warisan karena adanya Ibu kandung (Al-Hujub bil Umm)."
-    });
-  }
-  if (maleGrand > 0 && maleChildren > 0) {
-    mahjubList.push({
-      name: "Cucu Laki-laki",
-      count: maleGrand,
-      reason: "Terhalang mendapatkan warisan karena adanya Anak Laki-laki pewaris."
-    });
-  }
-  if (femaleGrand > 0 && maleChildren > 0) {
-    mahjubList.push({
-      name: "Cucu Perempuan",
-      count: femaleGrand,
-      reason: "Terhalang mendapatkan warisan karena adanya Anak Laki-laki pewaris."
-    });
-  } else if (femaleGrand > 0 && femaleChildren >= 2 && maleGrand === 0) {
-    mahjubList.push({
-      name: "Cucu Perempuan",
-      count: femaleGrand,
-      reason: "Terhalang karena bagian maksimal 2/3 anak perempuan telah habis terpenuhi tanpa adanya cucu laki-laki sebagai penguat (ashabah bil ghair)."
-    });
-  }
-  if (numBrothers > 0 && siblingsBlocked) {
-    mahjubList.push({
-      name: "Saudara Laki-laki",
-      count: numBrothers,
-      reason: `Terhalang karena pewaris memiliki ${numFather > 0 ? "Ayah" : "keturunan (Anak/Cucu)"}.`
-    });
-  }
-  if (numSisters > 0 && siblingsBlocked) {
-    mahjubList.push({
-      name: "Saudara Perempuan",
-      count: numSisters,
-      reason: `Terhalang karena pewaris memiliki ${numFather > 0 ? "Ayah" : "keturunan (Anak/Cucu)"}.`
-    });
-  }
-
-  // Tambahkan baris nol untuk ahli waris yang terhalang (transparansi)
-  appData.currentHeirs.forEach((h) => {
-    const name = getHeirName(h.type);
-    const exists = results.find((r) => r.name === name);
-    if (!exists) {
-      results.push({ name, count: h.count, portion: "Mahjub (Terhalang)", pct: 0, amount: 0 });
-    }
+  const barisHTML = hasil.baris.map((r, i) => {
+    const dapat = r.status === "dapat";
+    const perOrang =
+      dapat && r.jumlah > 1
+        ? `<small class="rincian">&plusmn; ${rupiah(r.nominal / r.jumlah)} / orang</small>`
+        : "";
+    return `<tr>
+      <td>${i + 1}</td>
+      <td><strong>${r.nama}</strong><small class="rincian">${r.alasan}</small></td>
+      <td>${r.jumlah} orang</td>
+      <td><span class="${dapat ? "" : "badge-mahjub"}">${r.label}</span>${
+        dapat && r.pecahan !== r.label ? `<small class="rincian">= ${r.pecahan}</small>` : ""
+      }</td>
+      <td>${r.persen.toFixed(2)}%</td>
+      <td>${rupiah(r.nominal)}${perOrang}</td>
+    </tr>`;
   });
-
-  // Normalisasi kecil: jika ada sisa positif yang belum terbagi (harusnya nol), dorong ke ashabah pertama atau lakukan radd
-  if (remainder > 1) {
-    const idxAshabah = results.findIndex((r) =>
-      (r.portion || "").toLowerCase().includes("ashabah")
-    );
-    if (idxAshabah >= 0) {
-      results[idxAshabah].amount += remainder;
-      results[idxAshabah].pct = (results[idxAshabah].amount / netWealth) * 100;
-    } else {
-      distributeRadd(remainder, results, netWealth);
-    }
-    remainder = 0;
+  if (hasil.nominalSisa > 0) {
+    barisHTML.push(`<tr>
+      <td>${barisHTML.length + 1}</td>
+      <td><strong>${LABEL_SISA}</strong></td>
+      <td>-</td>
+      <td>${hasil.sisa.n}/${hasil.sisa.d}</td>
+      <td>${((hasil.sisa.n / hasil.sisa.d) * 100).toFixed(2)}%</td>
+      <td>${rupiah(hasil.nominalSisa)}</td>
+    </tr>`);
   }
+  heirResults.innerHTML = barisHTML.join("");
 
-  // Render tabel hasil
-  heirResults.innerHTML = "";
-  let idx = 1;
-  results.forEach((r) => {
-    const tr = document.createElement("tr");
-    const isMahjub = r.amount === 0;
-    tr.innerHTML = `<td>${idx++}</td><td><strong>${r.name}</strong></td><td>${
-      r.count
-    } orang</td><td><span class="${isMahjub ? 'badge-mahjub' : ''}">${r.portion}</span></td><td>${(r.pct || 0).toFixed(
-      2
-    )}%</td><td>Rp ${Math.round(r.amount || 0).toLocaleString()}</td>`;
-    heirResults.appendChild(tr);
-  });
+  const caption = document.getElementById("hasil-mazhab");
+  if (caption) caption.textContent = `Perhitungan menurut mazhab ${hasil.namaMazhab}`;
 
-  const totalHeirs = appData.currentHeirs.reduce((s, h) => s + h.count, 0);
   const th = document.getElementById("total-heirs");
-  if (th) th.textContent = totalHeirs;
-
-  const totalAmount = Math.round(
-    results.reduce((s, r) => s + (r.amount || 0), 0)
-  );
+  if (th) th.textContent = hasil.baris.reduce((t, r) => t + r.jumlah, 0);
   const td = document.getElementById("total-distribution");
-  if (td) td.textContent = "Rp " + totalAmount.toLocaleString();
+  if (td) td.textContent = rupiah(hasil.harta);
 
-  // Tampilkan keterangan Mahjub dan Grafik Pie / Donut
-  renderMahjub(mahjubList);
-  renderWarisChart(results.filter((r) => (r.amount || 0) > 0));
+  renderCatatan(hasil.catatan);
+  renderPerbandingan();
+  renderMahjub(
+    hasil.baris
+      .filter((r) => r.status === "mahjub")
+      .map((r) => ({ name: r.nama, count: r.jumlah, reason: r.alasan + "." }))
+  );
 
-  if (Math.abs(totalAmount - netWealth) > 1) {
-    showAlert(
-      "Masih ada selisih. Untuk kasus kompleks, konsultasikan kepada ahli fiqih.",
-      "warning"
-    );
-  }
+  const grafik = hasil.baris
+    .filter((r) => r.nominal > 0)
+    .map((r) => ({ name: r.nama, portion: r.label, amount: r.nominal, pct: r.persen }));
+  if (hasil.nominalSisa > 0)
+    grafik.push({
+      name: LABEL_SISA,
+      portion: `${hasil.sisa.n}/${hasil.sisa.d}`,
+      amount: hasil.nominalSisa,
+      pct: (hasil.sisa.n / hasil.sisa.d) * 100,
+    });
+  renderWarisChart(grafik);
 }
 
-// Radd sederhana: kembalikan sisa ke sharers selain suami/istri secara proporsional berdasarkan share awal
-function distributeRadd(remainder, results, netWealth) {
-  const sharers = results.filter(
-    (r) => r.portion && (r.portion.includes("/") || r.portion.includes("1/"))
-  );
-  const sharersExcludingSpouse = sharers.filter(
-    (r) => r.name !== "Suami" && r.name !== "Istri"
-  );
-  const totalSharerAmount = sharersExcludingSpouse.reduce(
-    (s, r) => s + (r.amount || 0),
-    0
-  );
+function renderCatatan(catatan) {
+  const box = document.getElementById("catatan-container");
+  const list = document.getElementById("catatan-list");
+  if (!box || !list) return;
+  list.innerHTML = catatan.map((c) => `<li>${c}</li>`).join("");
+  box.style.display = catatan.length ? "block" : "none";
+}
 
-  if (sharersExcludingSpouse.length === 0 || totalSharerAmount === 0)
-    return remainder; // tidak bisa radd
+function renderPerbandingan() {
+  const box = document.getElementById("perbandingan-container");
+  const isi = document.getElementById("perbandingan-isi");
+  if (!box || !isi) return;
 
-  sharersExcludingSpouse.forEach((r) => {
-    const add = remainder * ((r.amount || 0) / totalSharerAmount);
-    r.amount += add;
-    r.pct = (r.amount / netWealth) * 100;
-  });
-  return 0;
+  const { mazhab, baris, adaPerbedaan } = Faraidh.bandingkan(appData.currentHeirs);
+  const aktif = mazhab.indexOf(Faraidh.MAZHAB[appData.mazhab]);
+  const kelas = (i) => (i === aktif ? ' class="mazhab-aktif"' : "");
+
+  isi.innerHTML = `
+    <p class="perbandingan-ket">${
+      adaPerbedaan
+        ? "Ada perbedaan pendapat untuk susunan ahli waris ini. Baris yang berbeda diberi warna."
+        : "Keempat mazhab sepakat untuk susunan ahli waris ini."
+    }</p>
+    <div class="perbandingan-scroll" tabindex="0" role="region" aria-label="Tabel perbandingan empat mazhab">
+      <table class="perbandingan-table">
+        <thead><tr><th scope="col">Ahli Waris</th>${mazhab
+          .map((m, i) => `<th scope="col"${kelas(i)}>${m}</th>`)
+          .join("")}</tr></thead>
+        <tbody>${baris
+          .map(
+            (b) => `<tr${b.berbeda ? ' class="berbeda"' : ""}><th scope="row">${b.nama}</th>${b.bagian
+              .map((x, i) => `<td${kelas(i)}>${x.pecahan}<small class="rincian">${x.persen.toFixed(2)}%</small></td>`)
+              .join("")}</tr>`
+          )
+          .join("")}</tbody>
+      </table>
+    </div>`;
+  box.style.display = "block";
 }
 
 // ===== Cetak Waris =====
 function printReport() {
   updatePrintInfo();
 
-  const reportEl =
-    document.querySelector("#result-container .excel-table-container") ||
-    document.getElementById("result-container");
-  if (!reportEl) {
+  const reportEl = document.querySelector("#result-container .excel-table-container");
+  if (!reportEl || !appData.lastResult) {
     showAlert("Tidak ada hasil untuk dicetak", "warning");
     return;
   }
 
   const title = "Laporan Pembagian Waris - Siwaris";
-  const preparedHTML = buildPrintHTML(title, reportEl.outerHTML);
+  const preparedHTML = buildPrintHTML(title, reportEl.outerHTML + catatanHTML());
 
   const isDarkTheme = document.body.classList.contains("dark-theme");
   if (isDarkTheme) document.body.classList.remove("dark-theme");
@@ -937,15 +727,23 @@ function printReport() {
   }, 200);
 }
 
+// Catatan fikih untuk laporan cetak dan Excel
+function catatanHTML() {
+  const { catatan } = appData.lastResult;
+  return catatan.length
+    ? `<p><strong>Catatan mazhab</strong></p><ul>${catatan.map((c) => `<li>${c}</li>`).join("")}</ul>`
+    : "";
+}
+
 // ===== Export ke Excel =====
 function exportToExcel() {
   const table = document.querySelector("#result-container .excel-table");
-  if (!table || !document.getElementById("heir-results")?.children.length) {
+  if (!table || !appData.lastResult) {
     showAlert("Tidak ada hasil perhitungan untuk diexport", "warning");
     return;
   }
 
-  let html = table.outerHTML;
+  let html = table.outerHTML + catatanHTML();
   let blob = new Blob([
     '\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"/><style>table{border-collapse:collapse;width:100%;} th,td{border:1px solid #ddd;padding:8px;text-align:left;} th{background-color:#0056b3;color:white;}</style></head><body>' +
     html +
@@ -968,7 +766,7 @@ function exportToExcel() {
 // ===== Export ke PDF Resmi =====
 function exportToPDF() {
   const table = document.querySelector("#result-container .excel-table");
-  if (!table || !document.getElementById("heir-results")?.children.length) {
+  if (!table || !appData.lastResult) {
     showAlert("Tidak ada hasil perhitungan untuk diekspor ke PDF", "warning");
     return;
   }
@@ -1024,6 +822,8 @@ function exportToPDF() {
     doc.setFontSize(9);
     doc.text(`No. Laporan: ${reportNumber}`, 14, 32);
     doc.text(`Tanggal: ${gregorianDate} / ${hijriDate}`, 14, 37);
+    doc.setFont("helvetica", "bold");
+    doc.text(`Mazhab: ${appData.lastResult.namaMazhab}`, 196, 32, { align: "right" });
 
     // Ringkasan Harta Pewaris
     const totalWealth = document.getElementById("total-wealth")?.value || "0";
@@ -1053,21 +853,24 @@ function exportToPDF() {
     doc.text(`Total Bersih Dibagi: ${netDistribution}`, 18, 65);
 
     // Siapkan data baris tabel
-    const rows = [];
-    const tableRows = document.querySelectorAll("#heir-results tr");
-    tableRows.forEach((tr) => {
-      const cells = tr.querySelectorAll("td");
-      if (cells.length >= 6) {
-        rows.push([
-          cells[0].textContent.trim(),
-          cells[1].textContent.trim(),
-          cells[2].textContent.trim(),
-          cells[3].textContent.trim(),
-          cells[4].textContent.trim(),
-          cells[5].textContent.trim()
-        ]);
-      }
-    });
+    const hasil = appData.lastResult;
+    const rows = hasil.baris.map((r, i) => [
+      i + 1,
+      `${r.nama}\n${r.alasan}`,
+      `${r.jumlah} orang`,
+      r.status === "dapat" && r.pecahan !== r.label ? `${r.label}\n= ${r.pecahan}` : r.label,
+      `${r.persen.toFixed(2)}%`,
+      rupiah(r.nominal)
+    ]);
+    if (hasil.nominalSisa > 0)
+      rows.push([
+        rows.length + 1,
+        LABEL_SISA,
+        "-",
+        `${hasil.sisa.n}/${hasil.sisa.d}`,
+        `${((hasil.sisa.n / hasil.sisa.d) * 100).toFixed(2)}%`,
+        rupiah(hasil.nominalSisa)
+      ]);
 
     const totalHeirs = document.getElementById("total-heirs")?.textContent || "0";
     rows.push([
@@ -1098,9 +901,9 @@ function exportToPDF() {
         0: { halign: "center", cellWidth: 12 },
         1: { halign: "left" },
         2: { halign: "center", cellWidth: 20 },
-        3: { halign: "center", cellWidth: 24 },
+        3: { halign: "center", cellWidth: 34 },
         4: { halign: "center", cellWidth: 24 },
-        5: { halign: "right" }
+        5: { halign: "right", cellWidth: 36 }
       },
       didParseCell: function(data) {
         if (data.row.index === rows.length - 1) {
@@ -1110,19 +913,24 @@ function exportToPDF() {
       }
     });
 
-    const finalY = doc.lastAutoTable?.finalY || 160;
+    // Catatan mazhab dan penutup; pindah halaman bila tidak muat
+    let y = (doc.lastAutoTable?.finalY || 160) + 10;
     doc.setFontSize(8);
-    doc.setFont("helvetica", "italic");
     doc.setTextColor(100, 116, 139);
-    doc.text(
-      "Catatan: Perhitungan ini didasarkan pada ketentuan syariat Islam (Al-Qur'an Surah An-Nisa).",
-      14,
-      finalY + 10
-    );
-    doc.text(
-      "Untuk kasus waris bersengketa atau situasi kompleks, disarankan berkonsultasi langsung ke Pengadilan Agama / Ulama Fiqih.",
-      14,
-      finalY + 15
+    const tulis = (teks, gaya) => {
+      doc.setFont("helvetica", gaya);
+      const baris = doc.splitTextToSize(teks, 182);
+      if (y + baris.length * 4 > 285) {
+        doc.addPage();
+        y = 16;
+      }
+      doc.text(baris, 14, y);
+      y += baris.length * 4 + 1.5;
+    };
+    hasil.catatan.forEach((c) => tulis(`- ${c}`, "normal"));
+    tulis(
+      `Perhitungan mengikuti fikih mazhab ${hasil.namaMazhab}. Putusan Pengadilan Agama di Indonesia mengacu pada Kompilasi Hukum Islam (KHI) yang pada beberapa kasus berbeda. Untuk kasus bersengketa atau kompleks, konsultasikan kepada ahli faraidh atau Pengadilan Agama.`,
+      "italic"
     );
 
     doc.save(`Laporan_Siwaris_${now.toISOString().slice(0, 10)}.pdf`);
@@ -1150,6 +958,7 @@ function shareCalculation() {
     tajhiz,
     debt,
     will,
+    mazhab: appData.mazhab,
     heirs: appData.currentHeirs
   };
 
@@ -1188,34 +997,25 @@ function checkSharedUrl() {
     const jsonStr = decodeURIComponent(hash.split("calc=")[1]);
     const data = JSON.parse(jsonStr);
     if (data) {
-      if (data.totalWealth) {
-        const tw = document.getElementById("total-wealth");
-        if (tw) tw.value = formatRupiah(String(data.totalWealth));
-      }
-      if (data.tajhiz) {
-        const tj = document.getElementById("tajhiz");
-        if (tj) tj.value = formatRupiah(String(data.tajhiz));
-      }
-      if (data.debt) {
-        const db = document.getElementById("debt");
-        if (db) db.value = formatRupiah(String(data.debt));
-      }
-      if (data.will) {
-        const wl = document.getElementById("will");
-        if (wl) wl.value = formatRupiah(String(data.will));
-      }
-      if (Array.isArray(data.heirs) && data.heirs.length > 0) {
-        appData.currentHeirs = data.heirs;
-        updateHeirList();
-      }
+      // Semua kolom diisi ulang supaya angka lama di form tidak tercampur
+      const isian = { "total-wealth": data.totalWealth, tajhiz: data.tajhiz, debt: data.debt, will: data.will };
+      Object.entries(isian).forEach(([id, nilai]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = formatRupiah(String(nilai ?? ""));
+      });
+      setMazhab(data.mazhab);
+      const dariVersiLama = loadHeirs(data.heirs);
 
       // Berpindah ke tab perhitungan
       const calcLink = document.querySelector('[data-target="calculator"]');
       if (calcLink) calcLink.click();
 
       setTimeout(() => {
+        appData.lastResult = null;
         calculateInheritance();
-        showAlert("Data pembagian waris berhasil dimuat dari tautan!", "success");
+        if (!appData.lastResult) return; // data tautan tidak sah, pesan sudah ditampilkan
+        if (dariVersiLama) showAlert(PESAN_DATA_LAMA, "warning");
+        else showAlert("Data pembagian waris berhasil dimuat dari tautan!", "success");
       }, 400);
     }
   } catch (e) {
@@ -1264,6 +1064,9 @@ function buildPrintHTML(title, innerHTML) {
     th{background:#f9fafb; text-align:left;}
     tfoot td{font-weight:700;}
     .note{font-size:12px; color:var(--muted);}
+    caption{font-weight:600; text-align:left; padding-bottom:8px;}
+    .rincian{display:block; font-size:11px; color:var(--muted);}
+    ul{font-size:12px; padding-left:18px;}
     @page { size: A4; margin: 12mm; }
     @media print { body{padding:0;} .no-print{display:none} }
   </style>`;
@@ -1295,7 +1098,7 @@ function buildPrintHTML(title, innerHTML) {
         </div>
       </div>
       ${wrapped}
-      <div class="note">Catatan: Perhitungan mengikuti fard (bagian tetap), ashabah (sisa) dan radd sederhana. Untuk kasus kompleks, konsultasikan pada ahli fiqih.</div>
+      <div class="note">Putusan Pengadilan Agama di Indonesia mengacu pada Kompilasi Hukum Islam (KHI) yang pada beberapa kasus berbeda dari fikih mazhab. Untuk kasus kompleks, konsultasikan pada ahli faraidh.</div>
     </body>
   </html>`;
 }
@@ -1467,10 +1270,12 @@ function resetCalculator() {
     const rc = document.getElementById("result-container");
     if (rc) rc.classList.remove("active");
 
-    const mc = document.getElementById("mahjub-container");
-    if (mc) mc.style.display = "none";
-    const cw = document.getElementById("chart-wrapper");
-    if (cw) cw.style.display = "none";
+    appData.lastResult = null;
+
+    ["mahjub-container", "catatan-container", "perbandingan-container", "chart-wrapper"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = "none";
+    });
     if (warisChartInstance) {
       warisChartInstance.destroy();
       warisChartInstance = null;
@@ -1514,17 +1319,11 @@ function animateCounter(element, start, end, duration = 1000, suffix = "") {
 
 function updateStats(animate = false) {
   const c = document.getElementById("stat-calculations");
-  const u = document.getElementById("stat-users");
-  const a = document.getElementById("stat-accuracy");
 
   if (animate) {
     if (c) animateCounter(c, 0, appData.calculations, 1200);
-    if (u) animateCounter(u, Math.max(0, appData.users - 100), appData.users, 1500);
-    if (a) animateCounter(a, 50, appData.accuracy, 1000, "%");
   } else {
     if (c) c.textContent = appData.calculations.toLocaleString("id-ID");
-    if (u) u.textContent = appData.users.toLocaleString("id-ID");
-    if (a) a.textContent = appData.accuracy + "%";
   }
 }
 function updateCalculationStats() {
@@ -1533,12 +1332,6 @@ function updateCalculationStats() {
   localStorage.setItem("warisCalculations", appData.calculations);
   const c = document.getElementById("stat-calculations");
   if (c) animateCounter(c, prevCalc, appData.calculations, 600);
-}
-function updateUserStats() {
-  const randomIncrement = Math.floor(Math.random() * 3) + 1;
-  appData.users += randomIncrement;
-  localStorage.setItem("warisUsers", appData.users);
-  updateStats(false);
 }
 
 // ===== Alert =====
@@ -1591,8 +1384,8 @@ function getAlertIcon(type) {
 function saveToLocalStorage() {
   const data = {
     currentHeirs: appData.currentHeirs,
+    mazhab: appData.mazhab,
     calculations: appData.calculations,
-    users: appData.users,
     lastSection: document.querySelector(".section.active")?.id || "home",
     theme: appData.theme,
   };
@@ -1603,12 +1396,11 @@ function loadFromLocalStorage() {
   if (saved) {
     try {
       const data = JSON.parse(saved);
-      appData.currentHeirs = data.currentHeirs || [];
+      setMazhab(data.mazhab);
+      if (loadHeirs(data.currentHeirs)) showAlert(PESAN_DATA_LAMA, "warning");
       appData.calculations = data.calculations || 0;
-      appData.users = data.users || 1247;
       if (data.theme) appData.theme = data.theme;
 
-      updateHeirList();
       updateStats();
 
       if (data.lastSection && data.lastSection !== "home") {

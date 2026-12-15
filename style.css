@@ -1660,3 +1660,129 @@ body.dark-theme .badge-mahjub {
   background-color: #451a1a;
   color: #fca5a5;
 }
+
+/* ===== Hasil 4 mazhab ===== */
+.excel-table caption {
+  text-align: left;
+  font-weight: 700;
+  color: var(--primary);
+  padding-bottom: 0.6rem;
+}
+
+.rincian {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: #5f6b7a;
+}
+
+.catatan-box,
+.perbandingan-box {
+  background: white;
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  margin: 1.5rem 0;
+  box-shadow: var(--shadow);
+}
+
+.catatan-box h4,
+.perbandingan-box h4 {
+  color: var(--primary);
+  font-size: 1.05rem;
+  margin-bottom: 0.75rem;
+}
+
+.catatan-box ul {
+  padding-left: 1.2rem;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.catatan-box li + li {
+  margin-top: 0.4rem;
+}
+
+.perbandingan-ket {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  margin-bottom: 0.75rem;
+}
+
+.perbandingan-scroll {
+  overflow-x: auto;
+  margin-bottom: 0.75rem;
+}
+
+.perbandingan-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.perbandingan-table th,
+.perbandingan-table td {
+  padding: 0.6rem;
+  border: 1px solid #dde3ea;
+  text-align: center;
+}
+
+.perbandingan-table tbody th {
+  text-align: left;
+  font-weight: 600;
+  min-width: 130px;
+}
+
+.perbandingan-table tr.berbeda > * {
+  background: #fff4d6;
+}
+
+.perbandingan-table thead th.mazhab-aktif {
+  background: var(--primary);
+  color: white;
+}
+
+.perbandingan-table td.mazhab-aktif {
+  font-weight: 700;
+}
+
+body.dark-theme .catatan-box,
+body.dark-theme .perbandingan-box {
+  background: #252525;
+}
+
+body.dark-theme .catatan-box h4,
+body.dark-theme .perbandingan-box h4,
+body.dark-theme .excel-table caption {
+  color: var(--secondary);
+}
+
+body.dark-theme .rincian {
+  color: #a8b3c0;
+}
+
+body.dark-theme .perbandingan-table th,
+body.dark-theme .perbandingan-table td {
+  border-color: #444;
+}
+
+body.dark-theme .perbandingan-table tr.berbeda > * {
+  background: #3a2f12;
+}
+
+/* Tabel lebar digulir di dalam kolomnya, tidak mendorong form */
+.calculator-form,
+.calculator-result {
+  min-width: 0;
+}
+
+#result-container .excel-table th,
+#result-container .excel-table td {
+  padding: 0.65rem 0.4rem;
+  font-size: 0.84rem;
+}
+
+#result-container .excel-table tbody td:nth-child(2) {
+  text-align: left;
+  min-width: 150px;
+}

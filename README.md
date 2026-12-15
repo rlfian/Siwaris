@@ -35,15 +35,24 @@ Selain kalkulator waris, aplikasi ini juga menyediakan edukasi dalil Al-Qur'an (
 
 ### 1. 🧮 Kalkulator Waris Syar'i (Faraidh Engine)
 - **Pengurangan Kewajiban Pra-Waris:** Memperhitungkan biaya tajhiz (pengurusan jenazah), pelunasan utang pewaris, dan wasiat (maksimal 1/3 dari harta bersih).
-- **Klasifikasi Ahli Waris Lengkap:** Suami, Istri, Anak Laki-laki, Anak Perempuan, Cucu Laki-laki, Cucu Perempuan, Ayah, Ibu, Kakek, Nenek, Saudara Laki-laki, dan Saudara Perempuan.
-- **Logika Fiqih Otomatis:** Perhitungan *Dzawil Furudh* (bagian pasti: 1/2, 1/4, 1/8, 2/3, 1/3, 1/6), *Ashabah* (sisa 2:1 antara laki-laki dan perempuan), serta *Radd* sederhana.
+- **Empat Mazhab:** Hasil dapat dihitung menurut mazhab Syafi'i (bawaan), Hanafi, Maliki, atau Hanbali, lengkap dengan tabel perbandingan keempatnya.
+- **Klasifikasi Ahli Waris:** Suami, istri, anak, cucu (dari anak laki-laki), ayah, ibu, kakek, nenek (pihak ibu dan pihak ayah), serta saudara kandung, seayah, dan seibu.
+- **Logika Fikih Otomatis:** *Dzawil furudh*, *ashabah*, *'aul*, *radd*, Umariyyatain, Musytarakah, Akdariyyah, Malikiyyah, serta kakek bersama saudara (*muqasamah* dan *mu'addah*).
+- **Alasan Setiap Bagian:** Tiap ahli waris disertai penjelasan mengapa mendapat bagian tersebut atau mengapa terhalang.
+
+| Kasus khilaf | Hanafi | Maliki | Syafi'i | Hanbali |
+|---|---|---|---|---|
+| Kakek bersama saudara kandung/seayah | Saudara terhalang | Berbagi | Berbagi | Berbagi |
+| Musytarakah | Saudara kandung tidak dapat | Berbagi 1/3 | Berbagi 1/3 | Saudara kandung tidak dapat |
+| Nenek pihak ayah saat ayah ada | Terhalang | Terhalang | Terhalang | Tetap dapat |
+| Malikiyyah | Saudara terhalang | Saudara terhalang | Berbagi | Berbagi |
+
+> Sisa tanpa penerima *ashabah* dikembalikan lewat *radd* di semua mazhab. Untuk Maliki dan Syafi'i ini mengikuti pendapat muta'akhirin; pendapat asalnya menyerahkan sisa ke baitulmal.
+
+**Belum didukung:** keponakan, paman, sepupu, *dzawil arham*, penghalang waris selain hijab (misalnya beda agama), *munasakhat*, dan aturan khusus Kompilasi Hukum Islam (KHI).
 
 ### 2. 🛡️ Deteksi Ahli Waris Terhalang (*Mahjub / Hijab Hirman*)
-- Mengedukasi pengguna dengan memberikan keterangan jelas mengapa seorang kerabat tidak mendapatkan warisan saat kerabat yang berderajat lebih dekat masih ada:
-  - **Kakek** terhalang oleh **Ayah** (*Al-Hujub bil Ab*).
-  - **Nenek** terhalang oleh **Ibu** (*Al-Hujub bil Umm*).
-  - **Cucu** terhalang oleh **Anak Laki-laki**.
-  - **Saudara** terhalang oleh **Ayah** atau keturunan laki-laki (**Anak/Cucu**).
+- Ahli waris yang terhalang tetap ditampilkan bersama penyebabnya, sesuai mazhab yang dipilih.
 
 ### 3. 📊 Visualisasi Grafik Lingkaran (Donut Chart)
 - Didukung oleh **Chart.js** untuk merender diagram proporsi pembagian secara interaktif.
@@ -93,7 +102,9 @@ Siwaris/
 │   └── timbangan2.png
 ├── index.html              # Antarmuka utama aplikasi
 ├── style.css               # Gaya tampilan (responsif, dark mode, cetak)
-├── script.js               # Mesin perhitungan waris, chart, PDF, & interaktivitas
+├── faraidh.js              # Mesin perhitungan waris 4 mazhab (tanpa DOM)
+├── script.js               # Tampilan, chart, PDF, & interaktivitas
+├── tests/                  # Uji otomatis mesin waris (jalankan: node --test)
 ├── manifest.json           # Konfigurasi instalasi PWA
 ├── sw.js                   # Service Worker untuk caching offline
 ├── vercel.json             # Konfigurasi header keamanan & caching Vercel
